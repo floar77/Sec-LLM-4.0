@@ -1,0 +1,88 @@
+# Python
+# Local execution snapshots, documents and potentially sensitive evaluation outputs
+/artifacts/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+.pytest_cache/
+.pytest_tmp/
+.audit_tmp/
+tsconfig.tsbuildinfo
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node
+node_modules/
+*.tsbuildinfo
+.next/
+out/
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model files (large files)
+backend/models/*
+!backend/models/.gitkeep
+
+# Vector database files
+backend/data/*
+!backend/data/.gitkeep
+
+# Temporary files
+backend/temp/
+backend/uploads/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Next.js
+frontend/.next/
+frontend/.next
+frontend/out/
+
+# Python virtual environment (backend)
+backend/venv/
+backend/.venv/
+
+# Python virtual environment (root)
+.venv/
+venv/
+
+# API Keys and secrets (if any)
+*.key
+*.pem
+secrets.json
+
+# Local scratch dirs used by tests / CI reproduction (never fixtures)
+.cilock/
+.tmpci/
+.tmp_caps_*/
+.tmp_sessions_*/
+.tmp_evidence_*/
