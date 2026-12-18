@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: '灵犀网卫—Sec-LLM',
+  title: '安网智鉴—Sec-LLM',
   description: '本地安全大语言模型服务',
 };
 

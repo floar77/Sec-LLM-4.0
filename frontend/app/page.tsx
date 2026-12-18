@@ -678,7 +678,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-2">
             <Shield className="w-8 h-8 text-cyan-400" />
             <div className="flex flex-col">
-              <span className="text-xl font-bold text-white leading-tight">灵犀网卫</span>
+              <span className="text-xl font-bold text-white leading-tight">安网智鉴</span>
               <span className="text-xl font-bold text-white leading-tight">Sec-LLM</span>
             </div>
           </div>

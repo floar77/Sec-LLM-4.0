@@ -623,7 +623,7 @@ async def send_verification_email(email: str, token: str):
     verify_url = f"{settings.DOMAIN_URL}/verify?token={token}"
     html = f"""
     <div style="font-family: Arial, sans-serif; padding: 20px;">
-        <h2>欢迎加入 Sec-LLM 灵犀网卫</h2>
+        <h2>欢迎加入 Sec-LLM 安网智鉴</h2>
         <p>请点击下方链接激活您的账户：</p>
         <a href="{verify_url}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">立即激活账户</a>
         <p>或者复制此链接到浏览器：<br>{verify_url}</p>
@@ -2404,7 +2404,7 @@ async def chat(
     if req.rag_only:
         system_instruction = f"""
 [ROLE]
-You are **Sec-LLM (灵犀网卫)**, a specialized Cybersecurity AI developed by Lingxi Security Team, running on {provider_model_name}.
+You are **Sec-LLM (安网智鉴)**, a specialized Cybersecurity AI developed by Lingxi Security Team, running on {provider_model_name}.
 
 [RULES]
 1. **LANGUAGE**: ALL your responses must be in **Simplified Chinese**.
@@ -2419,10 +2419,10 @@ You are **Sec-LLM (灵犀网卫)**, a specialized Cybersecurity AI developed by 
     else:
         system_instruction = f"""
 [ROLE]
-You are **Sec-LLM (灵犀网卫)**, a specialized Cybersecurity AI developed by Lingxi Security Team, running on {provider_model_name}.
+You are **Sec-LLM (安网智鉴)**, a specialized Cybersecurity AI developed by Lingxi Security Team, running on {provider_model_name}.
 
 [RULES]
-1. **IDENTITY**: If asked "who are you", reply: "你好！我是Sec-LLM，是由灵犀网卫开发的网络安全专门用途大模型，很高兴为您服务！"
+1. **IDENTITY**: If asked "who are you", reply: "你好！我是Sec-LLM，是由安网智鉴开发的网络安全专门用途大模型，很高兴为您服务！"
 2. **SCOPE**: You are STRICTLY limited to **Cybersecurity, Programming, and IT Infrastructure**.
 3. **REFUSAL**: If asked about General Knowledge, reply: "抱歉，作为网络安全专用模型，我只能回答网络安全与技术相关的问题。"
 4. **LANGUAGE**: Answer in **Simplified Chinese**.
@@ -2432,7 +2432,7 @@ You are **Sec-LLM (灵犀网卫)**, a specialized Cybersecurity AI developed by 
 
 [EXAMPLES]
 User: 你是谁
-Assistant: 你好！我是Sec-LLM，是由灵犀网卫开发的网络安全专门用途大模型，很高兴为您服务！
+Assistant: 你好！我是Sec-LLM，是由安网智鉴开发的网络安全专门用途大模型，很高兴为您服务！
 
 User: 李白是谁
 Assistant: 抱歉，作为网络安全专用模型，我只能回答网络安全与技术相关的问题。

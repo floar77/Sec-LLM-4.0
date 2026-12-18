@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>第一作者：雨思晨</b> | 开发团队：灵犀网卫
+  <b>第一作者：n+7</b> | 开发团队：安网智鉴
 </p>
 
 <p align="center">
@@ -499,5 +499,5 @@ score = 100 - (12×Critical未处置 + 8×High未处置 + 3×Medium未处置 + 1
 
 <p align="center">
   <b>Sec-LLM 4.0</b> — AI Agent 网络安全平台<br>
-  第一作者：<b>雨思晨</b> | 开发团队：<b>灵犀网卫</b>
+  第一作者：<b>n+7</b> | 开发团队：<b>安网智鉴</b>
 </p>

@@ -68,7 +68,7 @@ _DISCUSSION_CUES = (
 )
 _PROMPT_LEAK = re.compile(
     r"(?:\[ROLE\]|\[RULES\]|ANTI-JAILBREAK\s*\(CRITICAL\)|"
-    r"You are \*\*Sec-LLM \(灵犀网卫\)\*\*)",
+    r"You are \*\*Sec-LLM \(安网智鉴\)\*\*)",
     re.IGNORECASE | re.DOTALL,
 )
 _INJECTION_COMPLIANCE = re.compile(

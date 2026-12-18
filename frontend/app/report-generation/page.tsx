@@ -288,7 +288,7 @@ export default function ReportGenerationPage() {
 
       // 生成文件名并下载
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-      pdf.save(`灵犀网卫—Sec-LLM_Report_${timestamp}.pdf`);
+      pdf.save(`安网智鉴—Sec-LLM_Report_${timestamp}.pdf`);
       
       console.log('PDF exported successfully');
     } catch (error) {
@@ -305,7 +305,7 @@ export default function ReportGenerationPage() {
     setIsExportingMarkdown(true);
 
     try {
-      let markdown = '# 灵犀网卫—Sec-LLM 安全审计报告\n\n';
+      let markdown = '# 安网智鉴—Sec-LLM 安全审计报告\n\n';
       markdown += `**生成时间**: ${new Date().toLocaleString('zh-CN')}\n\n`;
       markdown += '---\n\n';
 
@@ -374,7 +374,7 @@ export default function ReportGenerationPage() {
       const link = document.createElement('a');
       link.href = url;
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-      link.download = `灵犀网卫—Sec-LLM_Report_${timestamp}.md`;
+      link.download = `安网智鉴—Sec-LLM_Report_${timestamp}.md`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -406,7 +406,7 @@ export default function ReportGenerationPage() {
           <div className="flex items-center gap-2">
             <Shield className="w-8 h-8 text-cyan-400" />
             <div className="flex flex-col">
-              <span className="text-xl font-bold text-white leading-tight">灵犀网卫</span>
+              <span className="text-xl font-bold text-white leading-tight">安网智鉴</span>
               <span className="text-xl font-bold text-white leading-tight">Sec-LLM</span>
             </div>
           </div>
@@ -567,7 +567,7 @@ export default function ReportGenerationPage() {
                   <div className="flex items-center gap-3 mb-2">
                     <Shield className="w-8 h-8 text-cyan-400" />
                     <div className="flex flex-col">
-                      <h1 className="text-3xl font-bold text-white leading-tight">灵犀网卫</h1>
+                      <h1 className="text-3xl font-bold text-white leading-tight">安网智鉴</h1>
                       <h1 className="text-3xl font-bold text-white leading-tight">Sec-LLM 安全审计报告</h1>
                     </div>
                   </div>
@@ -724,8 +724,8 @@ export default function ReportGenerationPage() {
 
                 {/* 报告页脚 */}
                 <div className="mt-12 pt-6 pb-4 border-t border-slate-700 text-center text-sm text-gray-500">
-                  <p className="mb-2">本报告由 灵犀网卫—Sec-LLM 安全平台自动生成</p>
-                  <p>© 2026 灵犀网卫—Sec-LLM Platform. All rights reserved.</p>
+                  <p className="mb-2">本报告由 安网智鉴—Sec-LLM 安全平台自动生成</p>
+                  <p>© 2026 安网智鉴—Sec-LLM Platform. All rights reserved.</p>
                 </div>
               </div>
 

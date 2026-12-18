@@ -69,7 +69,7 @@ export default function RegisterPage() {
           <div className="flex items-center gap-2">
             <Shield className="w-8 h-8 text-cyan-400" />
             <div className="flex flex-col">
-              <span className="text-2xl font-bold text-white leading-tight">灵犀网卫</span>
+              <span className="text-2xl font-bold text-white leading-tight">安网智鉴</span>
               <span className="text-2xl font-bold text-white leading-tight">Sec-LLM</span>
             </div>
           </div>
@@ -86,7 +86,7 @@ export default function RegisterPage() {
 
           {/* Footer */}
           <div className="text-sm text-gray-300">
-            © 2026 灵犀网卫—Sec-LLM 平台。保留所有权利。
+            © 2026 安网智鉴—Sec-LLM 平台。保留所有权利。
           </div>
         </div>
       </div>
