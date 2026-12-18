@@ -26,12 +26,7 @@ function ensureOk(response: Response, label: string): Response {
 }
 
 function authHeaders(): Record<string, string> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (typeof window !== "undefined") {
-    const token = localStorage.getItem("token");
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-  }
-  return headers;
+  return { "Content-Type": "application/json" };
 }
 
 /** Submit a new agent task */
@@ -42,6 +37,7 @@ export async function runAgentTask(params: {
 }): Promise<{ session_id: string; status: string; message: string }> {
   const resp = await fetch(`${API_BASE}/api/agent/run`, {
     method: "POST",
+    credentials: "include",
     headers: authHeaders(),
     body: JSON.stringify({
       target: params.target,
@@ -65,6 +61,7 @@ export async function getAgentStatus(sessionId: string): Promise<{
   report: string | null;
 }> {
   const resp = await fetch(`${API_BASE}/api/agent/${sessionId}/status`, {
+    credentials: "include",
     headers: authHeaders(),
   });
   if (!resp.ok) throw new AgentApiError("Status check failed", resp);
@@ -79,6 +76,7 @@ export async function getAgentReport(sessionId: string): Promise<{
   report: string | null;
 }> {
   const resp = await fetch(`${API_BASE}/api/agent/${sessionId}/report`, {
+    credentials: "include",
     headers: authHeaders(),
   });
   if (!resp.ok) throw new AgentApiError("Report fetch failed", resp);
@@ -96,7 +94,10 @@ export async function listAgentSessions(): Promise<{
     findings_count: number;
   }>;
 }> {
-  const resp = await fetch(`${API_BASE}/api/agent/sessions`, { headers: authHeaders() });
+  const resp = await fetch(`${API_BASE}/api/agent/sessions`, {
+    credentials: "include",
+    headers: authHeaders(),
+  });
   if (!resp.ok) throw new AgentApiError("Session list failed", resp);
   return resp.json();
 }
@@ -111,7 +112,11 @@ export function createAgentStream(
   const controller = new AbortController();
   const url = `${API_BASE}/api/agent/${sessionId}/stream`;
 
-  fetch(url, { headers: authHeaders(), signal: controller.signal })
+  fetch(url, {
+    credentials: "include",
+    headers: authHeaders(),
+    signal: controller.signal,
+  })
     .then(async (response) => {
       if (!response.ok) {
         onError(`Stream failed: ${response.status} ${response.statusText}`);

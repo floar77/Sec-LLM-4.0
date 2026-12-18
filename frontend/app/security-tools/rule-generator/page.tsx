@@ -12,8 +12,7 @@ export default function RuleGeneratorPage() {
   const [ruleOutput, setRuleOutput] = useState('');
 
   const handleRuleGenerate = async () => {
-    const authToken = localStorage.getItem('token');
-    if (!ruleInput.trim() || !authToken) return;
+    if (!ruleInput.trim()) return;
     setRuleLoading(true);
     setRuleError(null);
     setRuleOutput('');
@@ -21,9 +20,9 @@ export default function RuleGeneratorPage() {
       const backendBaseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
       const response = await fetch(`${backendBaseUrl}/api/security-tools/rule-generator`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({ requirement: ruleInput, rule_type: ruleType }),
       });
@@ -61,8 +60,7 @@ export default function RuleGeneratorPage() {
           >
             <option value="yara">YARA</option>
             <option value="snort">Snort</option>
-            <option value="regex">Regex</option>
-            <option value="waf">WAF</option>
+            <option value="suricata">Suricata</option>
           </select>
           <button
             onClick={handleRuleGenerate}

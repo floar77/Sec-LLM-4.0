@@ -17,6 +17,7 @@ import {
 import LLMProviderToggle from '@/components/LLMProviderToggle';
 import {
   enrichThreatIntel,
+  logout,
   type ThreatIntelEnrichResponse,
   type ThreatIntelIocType,
   type UserInfo,
@@ -62,12 +63,11 @@ export default function ThreatIntelAgentPage() {
   const detectedType = useMemo(() => detectIocType(iocInput), [iocInput]);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    const savedUser = localStorage.getItem('user');
+    if (!savedUser) {
       router.push('/login');
       return;
     }
-    const savedUser = localStorage.getItem('user');
     if (savedUser) {
       try {
         setUserInfo(JSON.parse(savedUser));
@@ -80,6 +80,7 @@ export default function ThreatIntelAgentPage() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    void logout();
     router.push('/login');
   };
 
@@ -94,8 +95,6 @@ export default function ThreatIntelAgentPage() {
   };
 
   const streamReport = async (result: ThreatIntelEnrichResponse) => {
-    const token = localStorage.getItem('token');
-    if (!token) return;
     setReportLoading(true);
     setReportError(null);
     setReportOutput('');
@@ -103,9 +102,9 @@ export default function ThreatIntelAgentPage() {
       const backendBaseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
       const response = await fetch(`${backendBaseUrl}/api/security-tools/threat-intel/report`, {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           ioc: result.normalized_ioc,

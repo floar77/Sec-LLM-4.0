@@ -23,6 +23,7 @@ class AgentState(TypedDict):
     provider: str                      # local or cloud
     session_id: str                    # Session id, used to key evidence artifacts
     policy: Dict[str, Any]              # Snapshot pinned for this execution
+    scope: Dict[str, Any]               # Per-task scan scope and expiry
 
     # Conversation
     messages: Annotated[List[Dict[str, str]], add_messages]

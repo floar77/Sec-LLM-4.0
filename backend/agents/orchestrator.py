@@ -17,7 +17,15 @@ from agents.evidence_flow import attach_evidence
 from agents.reporting import annotate_finding
 from agents.planner import plan_with_retry, revise_failed_step
 from agents.policy import parse_plan, planning_messages, policy_for, report_messages
-from core.safety.scope import ScopeError, build_scope
+from core.safety.scope import (
+    ScanScope,
+    ScopeError,
+    agent_execution_context,
+    build_scope,
+    enforce_agent_tool_allowed,
+    get_agent_execution_context,
+)
+from core.net.session_store import SessionStore
 from dataclasses import asdict
 from agents.supervisor import run_multi_agent
 from config import settings
@@ -45,6 +53,22 @@ _running_tasks: Dict[str, asyncio.Task] = {}
 _session_events: Dict[str, asyncio.Event] = {}
 _agent_slots = asyncio.Semaphore(settings.AGENT_MAX_CONCURRENT)
 _SESSION_TTL_SECONDS = 3600  # 1 hour auto-eviction
+
+TASK_TOOL_ALLOWLIST = {
+    "code_audit": frozenset({"read_source", "code_auditor"}),
+    "threat_intel": frozenset({"threat_intel_enrich", "threat_intel_report"}),
+}
+
+
+def _tools_for_task(task_type: str, tools: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
+    """Limit planner exposure by task type; execution also enforces the same policy."""
+    if get_agent_execution_context() is None:
+        # Direct unit tests and offline evaluation may inspect arbitrary fixture tools.
+        return tools
+    allowed = TASK_TOOL_ALLOWLIST.get(task_type)
+    if not allowed:
+        return tools
+    return {name: info for name, info in tools.items() if name in allowed}
 
 
 def _finish_background_task(session_id: str, task: asyncio.Task) -> None:
@@ -264,7 +288,7 @@ async def planner_node(state: AgentState) -> AgentState:
     state["phase"] = "planning"
     policy = policy_for(state)
     state["policy"] = asdict(policy)
-    tools = get_all_tools()
+    tools = _tools_for_task(state.get("task_type", ""), get_all_tools())
     messages = planning_messages(state, tools, policy, settings.AGENT_MAX_STEPS)
 
     try:
@@ -456,6 +480,7 @@ async def execute_node(state: AgentState) -> AgentState:
             if tool_info.get("requires_provider"):
                 tool_args["provider"] = state.get("provider", "local")
             tool_args = resolve_step_refs(tool_args, state.get("observations", []))
+            enforce_agent_tool_allowed(tool_name)
             check_target_tool_match(tool_info, state.get("target", ""))
 
             loop = asyncio.get_event_loop()
@@ -593,7 +618,7 @@ async def reflect_node(state: AgentState) -> AgentState:
     try:
         proposal = await revise_failed_step(
             task=state,
-            tools=get_all_tools(),
+            tools=_tools_for_task(state.get("task_type", ""), get_all_tools()),
             failed_step=failed_step,
             error=error_line or failed_step.get("error_class", "unknown"),
             context=context,
@@ -828,6 +853,7 @@ async def _execute_agent(session_id: str, task: AgentTask) -> None:
         "target": target,
         "task_type": task_type,
         "provider": task.get("provider", settings.LLM_PROVIDER),
+        "scope": task.get("scope") or {},
         "session_id": session_id,
         "messages": [],
         "plan": [],
@@ -928,7 +954,24 @@ async def _run_limited(session_id: str, task: AgentTask, recovered: bool = False
                 "logs": current["logs"], "findings": current["findings"],
                 "report": current.get("report"),
             })
-            await asyncio.wait_for(_execute_agent(session_id, task), settings.AGENT_TASK_TIMEOUT_SECONDS)
+            scan_scope = ScanScope.from_dict(task.get("scope")) if task.get("scope") else None
+            allowed_tools = TASK_TOOL_ALLOWLIST.get(task.get("task_type", "web_scan"))
+            with agent_execution_context(
+                user_id=current.get("user_id"),
+                session_id=session_id,
+                scope=scan_scope,
+                allowed_tools=allowed_tools,
+            ):
+                try:
+                    await asyncio.wait_for(
+                        _execute_agent(session_id, task),
+                        settings.AGENT_TASK_TIMEOUT_SECONDS,
+                    )
+                finally:
+                    try:
+                        await asyncio.to_thread(SessionStore().clear_namespace)
+                    except Exception as error:
+                        print(f"[Sessions] Cleanup failed for {session_id}: {error}")
     except asyncio.TimeoutError:
         previous = _sessions[session_id].get("state") or {}
         await _store_progress(session_id, {

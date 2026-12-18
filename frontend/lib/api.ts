@@ -4,20 +4,10 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
-});
-
-api.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('token');
-    if (token) {
-      config.headers = config.headers || {};
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-  }
-  return config;
 });
 
 export interface LoginRequest {
@@ -96,13 +86,17 @@ export const setLLMProvider = async (provider: LLMProvider) => {
   return response.data as { status: string; provider: LLMProvider };
 };
 
-export const getCurrentUser = async (token: string): Promise<UserInfo> => {
-  const response = await api.get<UserInfo>('/api/me', {
-    headers: {
-      Authorization: `Bearer ${token}`
-    }
-  });
+export const getCurrentUser = async (): Promise<UserInfo> => {
+  const response = await api.get<UserInfo>('/api/me');
   return response.data;
+};
+
+export const logout = async (): Promise<void> => {
+  try {
+    await api.post('/api/logout');
+  } catch {
+    // The local UI state is still cleared even if the server session already expired.
+  }
 };
 
 export interface ChatRequest {
@@ -353,62 +347,40 @@ export const getDashboardStats = async (): Promise<DashboardStatsResponse> => {
 };
 
 export const getChatHistories = async (
-  token: string,
   limit = 50,
   offset = 0
 ): Promise<ChatHistoriesResponse> => {
   const response = await api.get<ChatHistoriesResponse>(
-    `/api/chat-histories?limit=${limit}&offset=${offset}`,
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
+    `/api/chat-histories?limit=${limit}&offset=${offset}`
   );
   return response.data;
 };
 
 export const createChatHistory = async (
-  token: string,
   title: string,
   messages: ChatHistoryMessage[]
 ) => {
   const response = await api.post(
     '/api/chat-histories',
-    { title, messages },
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
+    { title, messages }
   );
   return response.data as { status: string; id?: number };
 };
 
 export const updateChatHistory = async (
-  token: string,
   historyId: number,
   messages: ChatHistoryMessage[],
   title?: string
 ) => {
   const response = await api.put(
     `/api/chat-histories/${historyId}`,
-    { title, messages },
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
+    { title, messages }
   );
   return response.data as { status: string; updated?: number };
 };
 
-export const deleteChatHistory = async (token: string, historyId: number) => {
-  const response = await api.delete(`/api/chat-histories/${historyId}`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  });
+export const deleteChatHistory = async (historyId: number) => {
+  const response = await api.delete(`/api/chat-histories/${historyId}`);
   return response.data as { status: string; deleted?: number };
 };
 

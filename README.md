@@ -205,6 +205,8 @@ docker build -t sec-llm-sandbox:latest .
 
 ```env
 # LLM 引擎
+ENV_MODE=prod
+JWT_SECRET_KEY=replace-with-a-random-secret-of-at-least-32-bytes
 INITIAL_ADMIN_PASSWORD=replace-with-a-unique-password-of-at-least-12-characters
 LLM_PROVIDER=local          # local | cloud
 OLLAMA_BASE_URL=http://127.0.0.1:11434
@@ -218,6 +220,7 @@ ABUSEIPDB_API_KEY=...       # 可选
 OTX_API_KEY=...              # 可选
 
 AGENT_MAX_CONCURRENT=4
+AGENT_ALLOWED_ROLES=admin     # 允许使用 Agent 扫描/代码审计的角色
 AGENT_TASK_TIMEOUT_SECONDS=1800
 
 # 数据库
@@ -483,17 +486,21 @@ score = 100 - (12×Critical未处置 + 8×High未处置 + 3×Medium未处置 + 1
 ## 安全提示
 
 - 首次启动必须配置 `INITIAL_ADMIN_PASSWORD`（至少 12 位）；已有管理员不会在启动时被重新激活
-- 生产环境必须设置安全的 `JWT_SECRET_KEY`，并设置 `ENV_MODE=prod`
+- 生产环境必须设置至少 32 字节的随机 `JWT_SECRET_KEY` 并设置 `ENV_MODE=prod`；默认值和示例占位符会被拒绝。开发环境未配置密钥时会生成仅当前进程有效的临时密钥
+- 浏览器登录态使用 HttpOnly Cookie；CLI 仍可使用 Bearer Token。退出登录会递增用户的 token 版本并撤销旧令牌
 - 不要将 API Key 提交到代码仓库
 - 建议使用专用 MySQL 账号并限制权限
 - CORS 默认只放行本机前端（`CORS_ALLOW_ORIGINS`），不再使用 `*` + 凭据
-- 登录失败 5 次后按「客户端 + 用户名」锁定 5 分钟（`LOGIN_MAX_FAILURES` / `LOGIN_FAILURE_WINDOW_SECONDS`）；注册密码最少 10 位
+- 登录失败、注册、重发验证邮件和 LLM/Agent 请求使用数据库限流，可跨 Worker 生效；反向代理部署时通过 `TRUSTED_PROXY_IPS` / `TRUSTED_PROXY_HOPS` 显式信任代理
+- 注册和重发验证邮件使用统一响应避免邮箱枚举；注册与重发接口有 IP 频率限制和邮件冷却时间
+- Agent 扫描、代码审计和综合任务默认只允许管理员角色（`AGENT_ALLOWED_ROLES`），并限制每用户活跃任务数和每小时提交量
+- 默认限制 JSON 请求体和上传请求体大小，并为 API 与前端增加基础安全响应头
 - 浏览器工具默认拒绝 loopback/私网/链路本地地址；只有扫描自建内网/靶场时才设 `AGENT_ALLOW_PRIVATE_TARGETS=true`
 - 代码审计只允许读取 `AGENT_CODE_AUDIT_ROOT` 内的路径；留空则禁用 `read_source`
 - `code_audit` / 聊天等依赖本地模型的路径需要 `backend/models/` 下的模型文件（默认不入库）；缺失时启动日志会提示，语义护栏会自动降级而不是拦死聊天
 - 上传默认限制 20MB 且只接受 `UPLOAD_ALLOWED_EXTENSIONS` 中的扩展名
 - Docker 沙箱对网络扫描工具使用 bridge 网络，对离线代码扫描工具禁用网络；均限制内存/CPU、去掉全部 capability 并使用只读根文件系统
-- 生产环境的 web_scan/comprehensive 任务要求配置 `AGENT_ALLOWED_TARGETS`；这是提交入口的范围控制，不是网络层隔离。实际部署仍须使用网络策略限制浏览器与 Docker 沙箱的出站地址，防止重定向、DNS 变化或 Agent 工具参数越界。
+- 生产环境的 web_scan/comprehensive 任务要求配置 `AGENT_ALLOWED_TARGETS`；浏览器和 HTTP 工具会执行会话范围、时间窗、重定向和子资源检查，并阻止常见 DNS 重绑定。应用层之外仍应使用网络策略限制浏览器与 Docker 沙箱的出站地址。
 
 ---
 

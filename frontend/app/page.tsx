@@ -32,7 +32,7 @@ import {
   Wrench,
   Activity,
 } from 'lucide-react';
-import { getDashboardStats, getLogRecords, type AnalysisResult, type LogRecord, type SecurityScore, type UserInfo } from '@/lib/api';
+import { getDashboardStats, getLogRecords, logout, type AnalysisResult, type LogRecord, type SecurityScore, type UserInfo } from '@/lib/api';
 import LLMProviderToggle from '@/components/LLMProviderToggle';
 import {
   AreaChart,
@@ -258,15 +258,14 @@ export default function Dashboard() {
 
   useEffect(() => {
     // 检查认证状态
-    const token = localStorage.getItem('token');
-    if (!token) {
+    const savedUser = localStorage.getItem('user');
+    if (!savedUser) {
       router.push('/login');
       return;
     }
     setIsAuthenticated(true);
     
     // 读取用户信息
-    const savedUser = localStorage.getItem('user');
     if (savedUser) {
       try {
         const parsedUser = JSON.parse(savedUser);
@@ -374,6 +373,7 @@ export default function Dashboard() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    void logout();
     setShowUserMenu(false);
     router.push('/login');
   };

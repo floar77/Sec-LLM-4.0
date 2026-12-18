@@ -6,6 +6,7 @@ import { Shield, Activity } from "lucide-react";
 import AgentTaskPanel from "@/components/AgentTaskPanel";
 import AgentLogStream from "@/components/AgentLogStream";
 import { createAgentStream, getAgentReport, getAgentStatus, listAgentSessions } from "@/lib/agent-api";
+import { logout } from "@/lib/api";
 
 export default function AgentPage() {
   const router = useRouter();
@@ -18,8 +19,7 @@ export default function AgentPage() {
   const [sessions, setSessions] = useState<any[]>([]);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    if (!token) {
+    if (!localStorage.getItem("user")) {
       router.push("/login");
       return;
     }
@@ -54,6 +54,8 @@ export default function AgentPage() {
       // token 过期就回登录页，不要每 3 秒重试一次
       if (error.includes("401")) {
         localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        void logout();
         router.push("/login");
         return;
       }
@@ -103,7 +105,7 @@ export default function AgentPage() {
     };
     void syncStatus();
     return () => { active = false; stream?.abort(); if (timer) clearTimeout(timer); };
-  }, [isAuth, sessionId]);
+  }, [isAuth, sessionId, router]);
 
   const refreshSessions = async () => {
     try {

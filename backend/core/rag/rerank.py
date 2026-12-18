@@ -8,14 +8,13 @@ MODEL_NAME = "BAAI/bge-reranker-large"
 @lru_cache(maxsize=1)
 def _model():
     from sentence_transformers import CrossEncoder
-    from config import settings
 
     from core.rag.model_paths import reranker_path
     local_model = reranker_path()
-    source = str(local_model) if (local_model / "model.safetensors").is_file() else MODEL_NAME
-    if settings.RERANKER_MODEL_PATH and source == MODEL_NAME:
-        raise FileNotFoundError(f"Configured reranker model is incomplete: {local_model}")
-    return CrossEncoder(source, max_length=512, local_files_only=bool(settings.RERANKER_MODEL_PATH))
+    if not (local_model / "model.safetensors").is_file():
+        # Never download an unpinned model at request time; callers degrade to vector order.
+        raise FileNotFoundError(f"本地重排模型未安装: {local_model}")
+    return CrossEncoder(str(local_model), max_length=512, local_files_only=True)
 
 
 def rerank(query: str, documents: list, limit: int = 3, *, strict: bool = False) -> list:

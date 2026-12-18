@@ -9,6 +9,11 @@ from config import settings
 from core.auth.jwt import get_current_user, oauth2_scheme
 
 
+def _request_token(request: Request, bearer_token: Optional[str]) -> Optional[str]:
+    """Accept the CLI bearer token or the browser HttpOnly cookie."""
+    return bearer_token or request.cookies.get("access_token")
+
+
 def get_db_connection():
     return pymysql.connect(
         host=settings.MYSQL_HOST,
@@ -42,7 +47,7 @@ async def get_current_active_user(
     function directly made every endpoint below ``get_current_active_user``
     answer 401 for valid tokens.
     """
-    current_user = await get_current_user(token, db)
+    current_user = await get_current_user(_request_token(request, token), db)
     if current_user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -76,7 +81,7 @@ async def get_current_user_or_skill(
                 detail="Skill API Key configured but admin account does not exist",
             )
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Admin account is disabled")
-    user = await get_current_user(token, db)
+    user = await get_current_user(_request_token(request, token), db)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

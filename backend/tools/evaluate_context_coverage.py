@@ -27,7 +27,7 @@ MODEL = ROOT / "models" / "bge-large-zh-v1.5"
 
 class Emb(Embeddings):
     def __init__(self):
-        self.m = SentenceTransformer(str(MODEL), trust_remote_code=True)
+        self.m = SentenceTransformer(str(MODEL), local_files_only=True)
 
     def embed_documents(self, texts):
         return self.m.encode(list(texts), normalize_embeddings=True).tolist()

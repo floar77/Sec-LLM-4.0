@@ -17,7 +17,10 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-_SENSITIVE_HEADERS = {"authorization", "cookie", "set-cookie", "x-api-key", "x-skill-api-key", "key"}
+_SENSITIVE_HEADERS = {
+    "authorization", "proxy-authorization", "cookie", "set-cookie",
+    "x-api-key", "x-skill-api-key", "x-auth-token", "x-access-token", "key",
+}
 _MAX_BODY_CHARS = 4000
 
 
@@ -64,6 +67,10 @@ class EvidenceRecorder:
         evidence_id = f"EV-{uuid.uuid4().hex[:12]}"
         directory = self._session_dir(session_id)
         directory.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(directory, 0o700)
+        except OSError:
+            pass
 
         record = {
             "evidence_id": evidence_id,
@@ -102,6 +109,10 @@ class EvidenceRecorder:
 
         path = directory / f"{evidence_id}.json"
         path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
         if poc:
             poc_path = directory / f"{evidence_id}.repro.sh"
             poc_path.write_text(poc if poc.endswith("\n") else poc + "\n", encoding="utf-8")

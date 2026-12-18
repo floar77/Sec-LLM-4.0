@@ -4,6 +4,7 @@ Uses httpx (no browser) so request/response material is exact and cheap to captu
 Every request still goes through the SSRF guard, the tool-layer allowlist and the
 per-origin rate limiter — probing must obey the same rules as browsing.
 """
+import asyncio
 import time
 from typing import Any, Dict, Optional
 
@@ -31,7 +32,7 @@ async def fetch(
     """
     from tools.browser import validate_target_url
 
-    validate_target_url(url)  # raises ValueError for out-of-scope / internal targets
+    await asyncio.to_thread(validate_target_url, url)  # raises ValueError for out-of-scope / internal targets
     await get_limiter().wait(url)
 
     request_url = str(httpx.URL(url, params=params))
@@ -45,16 +46,35 @@ async def fetch(
     }
 
     started = time.monotonic()
+    from core.net.address_guard import guarded_http_transport
+
     async with httpx.AsyncClient(
+        transport=guarded_http_transport(),
+        trust_env=False,
         timeout=httpx.Timeout(timeout, connect=5.0),
         follow_redirects=False,
         headers={"User-Agent": _USER_AGENT},
     ) as client:
-        if method.upper() == "POST":
-            response = await client.post(url, params=params, data=data, json=json_body)
-        else:
-            response = await client.get(url, params=params)
-        body = response.text[:_MAX_BODY]
+        async with client.stream(
+            method.upper(), url, params=params, data=data, json=json_body
+        ) as response:
+            chunks: list[bytes] = []
+            total = 0
+            async for chunk in response.aiter_bytes():
+                remaining = _MAX_BODY - total
+                if remaining <= 0:
+                    break
+                piece = chunk[:remaining]
+                chunks.append(piece)
+                total += len(piece)
+                if total >= _MAX_BODY:
+                    break
+            raw = b"".join(chunks)
+            try:
+                encoding = response.encoding or "utf-8"
+                body = raw.decode(encoding, errors="replace")
+            except (LookupError, TypeError):
+                body = raw.decode("utf-8", errors="replace")
         return {
             "status": response.status_code,
             "headers": dict(response.headers),

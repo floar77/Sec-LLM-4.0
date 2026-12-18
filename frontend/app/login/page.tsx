@@ -31,9 +31,8 @@ export default function LoginPage() {
       localStorage.removeItem('cyberguard_chat_history');
       localStorage.removeItem('cyberguard_log_analysis');
       localStorage.removeItem('cyberguard_latest_log_report');
-      
-      // Save token to localStorage (使用新的 access_token)
-      localStorage.setItem('token', response.access_token);
+      // Remove legacy bearer tokens; browser sessions now use HttpOnly cookies.
+      localStorage.removeItem('token');
       
       // 存储用户信息
       localStorage.setItem('user', JSON.stringify(response.user));

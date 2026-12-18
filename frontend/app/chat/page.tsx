@@ -25,6 +25,7 @@ import {
   deleteKnowledgeFile,
   getChatHistories,
   getKnowledgeFiles,
+  logout,
   updateChatHistory,
   uploadFile,
   type ChatHistory,
@@ -57,7 +58,6 @@ export default function ChatPage() {
   const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [authToken, setAuthToken] = useState<string | null>(null);
   const [chatHistories, setChatHistories] = useState<ChatHistory[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [selectedHistoryId, setSelectedHistoryId] = useState<number | null>(null);
@@ -82,16 +82,14 @@ export default function ChatPage() {
 
   useEffect(() => {
     // 检查认证状态
-    const token = localStorage.getItem('token');
-    if (!token) {
+    const savedUser = localStorage.getItem('user');
+    if (!savedUser) {
       router.push('/login');
       return;
     }
     setIsAuthenticated(true);
-    setAuthToken(token);
 
     // 读取用户信息
-    const savedUser = localStorage.getItem('user');
     if (savedUser) {
       try {
         setUserInfo(JSON.parse(savedUser));
@@ -121,14 +119,15 @@ export default function ChatPage() {
   const handleLogout = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    void logout();
     setShowUserMenu(false);
     router.push('/login');
   }, [router]);
 
-  const loadChatHistories = useCallback(async (token: string) => {
+  const loadChatHistories = useCallback(async () => {
     try {
       setHistoryError(null);
-      const response = await getChatHistories(token, 50, 0);
+      const response = await getChatHistories(50, 0);
       if (response.status === 'success') {
         const histories = response.histories || [];
         if (histories.length > 0) {
@@ -161,10 +160,10 @@ export default function ChatPage() {
   }, [handleLogout]);
 
   useEffect(() => {
-    if (authToken) {
-      loadChatHistories(authToken);
+    if (isAuthenticated) {
+      loadChatHistories();
     }
-  }, [authToken, loadChatHistories]);
+  }, [isAuthenticated, loadChatHistories]);
 
 
   // 自动保存聊天记录到 localStorage
@@ -189,9 +188,8 @@ export default function ChatPage() {
   };
 
   const handleDeleteHistory = async (historyId: number) => {
-    if (!authToken) return;
     try {
-      const result = await deleteChatHistory(authToken, historyId);
+      const result = await deleteChatHistory(historyId);
       if (result.status === 'success') {
         setChatHistories((prev) => prev.filter((item) => item.id !== historyId));
         if (selectedHistoryId === historyId) {
@@ -215,12 +213,10 @@ export default function ChatPage() {
   };
 
   const submitRenameHistory = async (history: ChatHistory) => {
-    if (!authToken) return;
     const trimmed = editingTitle.trim();
     if (!trimmed) return;
     try {
       const result = await updateChatHistory(
-        authToken,
         history.id,
         history.messages || [],
         trimmed
@@ -329,10 +325,10 @@ export default function ChatPage() {
       chatAbortRef.current = controller;
       const response = await fetch(`${backendBaseUrl}/api/chat`, {
         method: 'POST',
+        credentials: 'include',
         signal: controller.signal,
         headers: {
           'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
         },
         body: JSON.stringify({
           message: userMessage,
@@ -383,24 +379,22 @@ export default function ChatPage() {
       });
       setMessages(finalMessages);
 
-      if (authToken) {
-        const historyMessages: ChatHistoryMessage[] = finalMessages.map((item) => ({
-          role: item.role,
-          content: item.content,
-        }));
-        const title = buildHistoryTitle(userMessage);
+      const historyMessages: ChatHistoryMessage[] = finalMessages.map((item) => ({
+        role: item.role,
+        content: item.content,
+      }));
+      const title = buildHistoryTitle(userMessage);
 
-        if (selectedHistoryId) {
-          const result = await updateChatHistory(authToken, selectedHistoryId, historyMessages);
-          if (result.status === 'success') {
-            loadChatHistories(authToken);
-          }
-        } else {
-          const result = await createChatHistory(authToken, title, historyMessages);
-          if (result.status === 'success' && result.id) {
-            setSelectedHistoryId(result.id);
-            loadChatHistories(authToken);
-          }
+      if (selectedHistoryId) {
+        const result = await updateChatHistory(selectedHistoryId, historyMessages);
+        if (result.status === 'success') {
+          loadChatHistories();
+        }
+      } else {
+        const result = await createChatHistory(title, historyMessages);
+        if (result.status === 'success' && result.id) {
+          setSelectedHistoryId(result.id);
+          loadChatHistories();
         }
       }
 
@@ -748,7 +742,7 @@ export default function ChatPage() {
                     新对话
                   </button>
                   <button
-                    onClick={() => authToken && loadChatHistories(authToken)}
+                    onClick={() => loadChatHistories()}
                     className="text-xs text-gray-400 hover:text-gray-200 transition-colors"
                   >
                     刷新

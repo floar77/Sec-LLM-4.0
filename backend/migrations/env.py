@@ -4,6 +4,7 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config, create_engine
 from sqlalchemy import pool
+from sqlalchemy.engine import URL
 
 from alembic import context
 
@@ -17,12 +18,19 @@ from db.models import Base
 config = context.config
 
 # Build DB URL from settings
-db_url = (
-    f"mysql+pymysql://{settings.MYSQL_USER}:{settings.MYSQL_PASSWORD}"
-    f"@{settings.MYSQL_HOST}:{settings.MYSQL_PORT}/{settings.MYSQL_DB}"
-    f"?charset=utf8mb4"
+db_url = URL.create(
+    "mysql+pymysql",
+    username=settings.MYSQL_USER,
+    password=settings.MYSQL_PASSWORD,
+    host=settings.MYSQL_HOST,
+    port=settings.MYSQL_PORT,
+    database=settings.MYSQL_DB,
+    query={"charset": "utf8mb4"},
 )
-config.set_main_option("sqlalchemy.url", db_url)
+config.set_main_option(
+    "sqlalchemy.url",
+    db_url.render_as_string(hide_password=False).replace("%", "%%"),
+)
 
 # Interpret the config file for Python logging
 if config.config_file_name is not None:
@@ -30,7 +38,6 @@ if config.config_file_name is not None:
 
 # All ORM models for autogenerate
 target_metadata = Base.metadata
-target_metadata = None
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

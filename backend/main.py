@@ -1,10 +1,8 @@
 import os
-import secrets
 import shutil
 import threading
 import time
 import asyncio
-from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List, Dict, Any
 
@@ -12,10 +10,10 @@ from typing import Optional, List, Dict, Any
 os.environ['NO_PROXY'] = 'localhost,127.0.0.1'
 os.environ['no_proxy'] = 'localhost,127.0.0.1'
 
-from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, status, BackgroundTasks, Request
+from fastapi import FastAPI, UploadFile, File, HTTPException, Depends, status, BackgroundTasks, Request, Response, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig, MessageType
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_chroma import Chroma
@@ -45,7 +43,15 @@ import pymysql
 from jose import JWTError, jwt
 
 # ================= ⚙️ 配置管理系统 (from config.py) =================
-from config import settings, normalize_provider, get_user_provider
+from config import settings, normalize_provider, get_user_provider, is_production_mode, validate_security_settings
+from core.rate_limit import (
+    clear_limit as clear_rate_limit,
+    consume_limit,
+    current_hits,
+    record_hit,
+    cleanup_expired as cleanup_rate_limits,
+)
+from core.request_limits import RequestBodyLimitMiddleware, SecurityHeadersMiddleware
 
 
 def _mail_config_ready() -> bool:
@@ -95,40 +101,70 @@ def get_db_connection():
     )
 
 
-# --- 登录失败限流（进程内，多 Worker 时每个 Worker 独立计数） ---
-_login_failures: Dict[str, deque] = defaultdict(deque)
-_login_failures_lock = threading.Lock()
+def _client_ip(request: Optional[Request]) -> str:
+    """Resolve a stable client key without trusting spoofed proxy headers by default."""
+    peer = "unknown"
+    if request is not None and request.client is not None:
+        peer = request.client.host or "unknown"
+    trusted = {
+        item.strip()
+        for item in (settings.TRUSTED_PROXY_IPS or "").split(",")
+        if item.strip()
+    }
+    if request is not None and peer in trusted:
+        forwarded = [
+            item.strip()
+            for item in (request.headers.get("x-forwarded-for") or "").split(",")
+            if item.strip()
+        ]
+        if forwarded:
+            hops = max(1, int(settings.TRUSTED_PROXY_HOPS))
+            index = len(forwarded) - hops
+            if 0 <= index < len(forwarded):
+                return forwarded[index]
+    return peer
 
 
 def _login_key(request: Optional[Request], username: str) -> str:
-    client = "unknown"
-    if request is not None and request.client is not None:
-        client = request.client.host or "unknown"
-    return f"{client}|{(username or '').strip().lower()}"
+    return f"{_client_ip(request)}|{(username or '').strip().lower()}"
 
 
-def _login_blocked(key: str) -> bool:
+def _login_blocked(db, key: str, ip_key: str) -> bool:
     window = settings.LOGIN_FAILURE_WINDOW_SECONDS
-    now = time.time()
-    with _login_failures_lock:
-        attempts = _login_failures[key]
-        while attempts and now - attempts[0] > window:
-            attempts.popleft()
-        return len(attempts) >= settings.LOGIN_MAX_FAILURES
+    with db.cursor() as cursor:
+        return (
+            current_hits(cursor, "login_pair", key, window) >= settings.LOGIN_MAX_FAILURES
+            or current_hits(cursor, "login_ip", ip_key, window) >= settings.LOGIN_IP_MAX_FAILURES
+        )
 
 
-def _record_login_failure(key: str) -> None:
-    with _login_failures_lock:
-        _login_failures[key].append(time.time())
-        if len(_login_failures) > 10_000:  # 防止无限增长
-            cutoff = time.time() - settings.LOGIN_FAILURE_WINDOW_SECONDS
-            for stale in [k for k, v in _login_failures.items() if not v or v[-1] < cutoff]:
-                _login_failures.pop(stale, None)
+def _record_login_failure(db, key: str, ip_key: str) -> None:
+    window = settings.LOGIN_FAILURE_WINDOW_SECONDS
+    with db.cursor() as cursor:
+        record_hit(cursor, "login_pair", key, window)
+        record_hit(cursor, "login_ip", ip_key, window)
 
 
-def _clear_login_failures(key: str) -> None:
-    with _login_failures_lock:
-        _login_failures.pop(key, None)
+def _clear_login_failures(db, key: str) -> None:
+    with db.cursor() as cursor:
+        clear_rate_limit(cursor, "login_pair", key)
+
+
+def _enforce_user_rate_limit(db, bucket: str, user_id: int) -> None:
+    with db.cursor() as cursor:
+        wait = consume_limit(
+            cursor,
+            bucket,
+            str(user_id),
+            settings.USER_REQUEST_MAX_PER_MINUTE,
+            60,
+        )
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail="请求过于频繁，请稍后再试",
+            headers={"Retry-After": str(wait)},
+        )
 
 def init_db():
     with get_db_connection() as conn:
@@ -143,6 +179,7 @@ def init_db():
                     full_name VARCHAR(100),
                     role VARCHAR(20) DEFAULT 'user',
                     llm_provider VARCHAR(20) DEFAULT 'local',
+                    token_version INT NOT NULL DEFAULT 0,
                     is_active BOOLEAN DEFAULT FALSE,
                     verification_token VARCHAR(255),
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -185,6 +222,17 @@ def init_db():
             has_llm_provider = cursor.fetchone()["cnt"] > 0
             if not has_llm_provider:
                 cursor.execute("ALTER TABLE users ADD COLUMN llm_provider VARCHAR(20) DEFAULT 'local'")
+            cursor.execute(
+                """
+                SELECT COUNT(*) AS cnt
+                FROM information_schema.columns
+                WHERE table_schema=%s AND table_name='users' AND column_name='token_version'
+                """,
+                (settings.MYSQL_DB,),
+            )
+            has_token_version = cursor.fetchone()["cnt"] > 0
+            if not has_token_version:
+                cursor.execute("ALTER TABLE users ADD COLUMN token_version INT NOT NULL DEFAULT 0")
             # 兼容历史数据：旧账号无验证令牌时默认视为已激活，避免升级后无法登录
             if not has_is_active or not has_verification_token:
                 cursor.execute(
@@ -315,6 +363,19 @@ def init_db():
                 """
             )
             cursor.execute(
+                """
+                CREATE TABLE IF NOT EXISTS api_rate_limits (
+                    bucket VARCHAR(64) NOT NULL,
+                    key_hash VARCHAR(64) NOT NULL,
+                    window_start BIGINT NOT NULL,
+                    hits INT NOT NULL DEFAULT 0,
+                    expires_at DATETIME NOT NULL,
+                    PRIMARY KEY (bucket, key_hash, window_start),
+                    INDEX idx_rate_limit_expiry (expires_at)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                """
+            )
+            cursor.execute(
                 """SELECT COUNT(*) AS cnt FROM information_schema.columns
                    WHERE table_schema=%s AND table_name='agent_sessions' AND column_name='findings'""",
                 (settings.MYSQL_DB,),
@@ -354,6 +415,12 @@ def init_default_admin():
 
 
 app = FastAPI(title="Sec-LLM Agent Platform", version="4.0")
+app.add_middleware(
+    RequestBodyLimitMiddleware,
+    json_limit=settings.MAX_JSON_BODY_BYTES,
+    upload_limit=settings.MAX_UPLOAD_BYTES + 2 * 1024 * 1024,
+)
+app.add_middleware(SecurityHeadersMiddleware)
 
 # --- Agent API routes ---
 from api.agent import router as agent_router
@@ -416,6 +483,22 @@ def cleanup_temp_files():
         except Exception as e:
             print(f"[CLEANUP ERROR] 遍历 {base_dir} 时出错: {e}")
 
+    evidence_dir = getattr(settings, "AGENT_EVIDENCE_DIR", "artifacts/evidence")
+    evidence_age = max(1, int(getattr(settings, "AGENT_EVIDENCE_RETENTION_DAYS", 30))) * 86400
+    if os.path.isdir(evidence_dir):
+        try:
+            for root, _dirs, filenames in os.walk(evidence_dir):
+                for filename in filenames:
+                    file_path = os.path.join(root, filename)
+                    try:
+                        if os.path.isfile(file_path) and now - os.path.getmtime(file_path) > evidence_age:
+                            os.remove(file_path)
+                            cleaned_count += 1
+                    except OSError as error:
+                        print(f"[CLEANUP WARN] 无法删除证据文件 {file_path}: {error}")
+        except Exception as e:
+            print(f"[CLEANUP ERROR] 遍历证据目录时出错: {e}")
+
     if cleaned_count > 0:
         print(f"[CLEANUP] 本次清理完成，共删除 {cleaned_count} 个过期文件")
 
@@ -429,14 +512,8 @@ def temp_cleanup_scheduler():
 @app.on_event("startup")
 async def startup_event():
     """应用启动时执行"""
-    # 生产环境必须配置安全的 JWT 密钥
-    env_mode = (settings.ENV_MODE or "dev").strip().lower()
-    unsafe_secret = "default-unsafe-secret-key"
-    if env_mode in ("prod", "production") and settings.JWT_SECRET_KEY == unsafe_secret:
-        raise RuntimeError(
-            "[SECURITY] 生产环境(ENV_MODE=prod)下禁止使用默认 JWT_SECRET_KEY。"
-            "请在 .env 中设置强随机密钥，例如: JWT_SECRET_KEY=your-random-64-char-secret"
-        )
+    # Fail closed on missing/placeholder secrets and weak privileged API keys.
+    validate_security_settings()
 
     if settings.DATABASE_TYPE != "mysql":
         print("[WARN] DATABASE_TYPE 不是 mysql，当前版本仅支持 MySQL。")
@@ -444,6 +521,9 @@ async def startup_event():
     print(f"[DB] Using MySQL Database: {settings.MYSQL_HOST}:{settings.MYSQL_PORT}/{settings.MYSQL_DB}")
     try:
         init_db()
+        with get_db_connection() as rate_conn:
+            with rate_conn.cursor() as rate_cursor:
+                cleanup_rate_limits(rate_cursor)
         init_default_admin()
         from agents.orchestrator import recover_agent_sessions
         recovered = await recover_agent_sessions()
@@ -531,19 +611,27 @@ except Exception:
 
 # --- 数据模型 ---
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(..., min_length=1, max_length=50)
+    password: str = Field(..., max_length=256)
 
 class RegisterRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(..., min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_.-]+$")
+    password: str = Field(..., max_length=256)
     email: Optional[EmailStr] = None
-    full_name: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, max_length=100)
 
 class ChatRequest(BaseModel):
-    message: str
-    history: List[Dict[str, str]] = []
+    message: str = Field(..., min_length=1, max_length=20000)
+    history: List[Dict[str, str]] = Field(default_factory=list, max_length=20)
     rag_only: bool = False
+
+    @field_validator("history")
+    @classmethod
+    def validate_history(cls, value: List[Dict[str, str]]) -> List[Dict[str, str]]:
+        for item in value:
+            if len(str(item.get("role") or "")) > 20 or len(str(item.get("content") or "")) > 20000:
+                raise ValueError("对话历史字段过长")
+        return value
 
 class UserResponse(BaseModel):
     id: int
@@ -561,16 +649,16 @@ class TokenResponse(BaseModel):
     user: UserResponse
 
 class ChatMessage(BaseModel):
-    role: str
-    content: str
+    role: str = Field(..., max_length=20)
+    content: str = Field(..., max_length=50000)
 
 class ChatHistoryCreate(BaseModel):
-    title: str
-    messages: List[ChatMessage]
+    title: str = Field(..., max_length=100)
+    messages: List[ChatMessage] = Field(..., max_length=500)
 
 class ChatHistoryUpdate(BaseModel):
-    title: Optional[str] = None
-    messages: List[ChatMessage]
+    title: Optional[str] = Field(default=None, max_length=100)
+    messages: List[ChatMessage] = Field(..., max_length=500)
 
 
 class RegisterResponse(BaseModel):
@@ -579,39 +667,39 @@ class RegisterResponse(BaseModel):
 
 
 class ResendVerificationRequest(BaseModel):
-    email: EmailStr
+    email: EmailStr = Field(..., max_length=100)
 
 
 class LLMProviderUpdate(BaseModel):
-    provider: str
+    provider: str = Field(..., max_length=20)
 
 
 class PhishingAnalyzeRequest(BaseModel):
-    content: str
+    content: str = Field(..., max_length=100000)
 
 
 class RuleGeneratorRequest(BaseModel):
-    requirement: str
-    rule_type: str = "yara"
+    requirement: str = Field(..., max_length=10000)
+    rule_type: str = Field(default="yara", max_length=20)
 
 
 class CodeAuditRequest(BaseModel):
-    code: str
-    language: str = "python"
+    code: str = Field(..., max_length=200000)
+    language: str = Field(default="python", max_length=32)
 
 
 class ReportExplainRequest(BaseModel):
-    content: str
+    content: str = Field(..., max_length=200000)
 
 
 class ThreatIntelEnrichRequest(BaseModel):
-    ioc: str
-    ioc_type: str = "auto"
+    ioc: str = Field(..., max_length=255)
+    ioc_type: str = Field(default="auto", max_length=20)
 
 
 class ThreatIntelReportRequest(BaseModel):
-    ioc: str
-    detected_type: str
+    ioc: str = Field(..., max_length=255)
+    detected_type: str = Field(..., max_length=20)
     enrichment: Dict[str, Any]
 
 
@@ -659,7 +747,12 @@ def health_check():
 
 # --- 接口 2: 用户注册 ---
 @app.post("/api/register")
-async def register(req: RegisterRequest, background_tasks: BackgroundTasks, db=Depends(get_db)):
+async def register(
+    req: RegisterRequest,
+    background_tasks: BackgroundTasks,
+    request: Request,
+    db=Depends(get_db),
+):
     """用户注册接口（邮箱验证版）"""
     if not req.email:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="注册必须提供邮箱")
@@ -672,9 +765,29 @@ async def register(req: RegisterRequest, background_tasks: BackgroundTasks, db=D
         raise HTTPException(status_code=400, detail=problem)
 
     with db.cursor() as cursor:
-        cursor.execute("SELECT id FROM users WHERE username=%s OR email=%s", (req.username, req.email))
+        wait = consume_limit(
+            cursor,
+            "register_hourly",
+            _client_ip(request),
+            settings.REGISTER_MAX_PER_HOUR,
+            3600,
+        )
+        if wait:
+            raise HTTPException(
+                status_code=429,
+                detail="注册请求过于频繁，请稍后再试",
+                headers={"Retry-After": str(wait)},
+            )
+        cursor.execute(
+            "SELECT id FROM users WHERE username=%s OR email=%s",
+            (req.username, str(req.email)),
+        )
         if cursor.fetchone():
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="用户名或邮箱已被注册")
+            # Avoid username/email enumeration and duplicate verification mails.
+            return RegisterResponse(
+                status="success",
+                message="如果信息可用，验证邮件将发送，请查收。",
+            )
 
         verify_token = create_access_token(
             data={"sub": req.username, "type": "verification"},
@@ -690,7 +803,7 @@ async def register(req: RegisterRequest, background_tasks: BackgroundTasks, db=D
             (
                 req.username,
                 get_password_hash(req.password),
-                req.email,
+                str(req.email),
                 req.full_name,
                 "user",
                 False,
@@ -700,7 +813,10 @@ async def register(req: RegisterRequest, background_tasks: BackgroundTasks, db=D
 
     print(f"[OK] 新用户注册(待验证): {req.username}")
     background_tasks.add_task(send_verification_email_safe, str(req.email), verify_token)
-    return RegisterResponse(status="success", message="注册成功！验证邮件已发送，请查收。")
+    return RegisterResponse(
+        status="success",
+        message="如果信息可用，验证邮件将发送，请查收。",
+    )
 
 
 @app.get("/api/verify")
@@ -734,43 +850,62 @@ def verify_email(token: str, db=Depends(get_db)):
 
 
 @app.post("/api/resend-verification")
-async def resend_verification(req: ResendVerificationRequest, db=Depends(get_db)):
+async def resend_verification(
+    req: ResendVerificationRequest,
+    background_tasks: BackgroundTasks,
+    request: Request,
+    db=Depends(get_db),
+):
     """重发验证邮件"""
     if not _mail_config_ready():
         raise HTTPException(status_code=500, detail="邮件服务未配置")
 
+    email = str(req.email)
     with db.cursor() as cursor:
-        cursor.execute("SELECT id, username, is_active FROM users WHERE email=%s", (req.email,))
+        wait = consume_limit(
+            cursor,
+            "resend_hourly",
+            _client_ip(request),
+            settings.RESEND_MAX_PER_HOUR,
+            3600,
+        )
+        if wait:
+            raise HTTPException(
+                status_code=429,
+                detail="请求过于频繁，请稍后再试",
+                headers={"Retry-After": str(wait)},
+            )
+        cooldown = max(1, int(settings.RESEND_EMAIL_COOLDOWN_SECONDS))
+        already_sent = current_hits(cursor, "resend_email", email.lower(), cooldown) > 0
+        record_hit(cursor, "resend_email", email.lower(), cooldown)
+        cursor.execute("SELECT id, username, is_active FROM users WHERE email=%s", (email,))
         user = cursor.fetchone()
-        if not user:
-            raise HTTPException(status_code=404, detail="邮箱未注册")
-        if user.get("is_active"):
-            return {"status": "success", "message": "账户已激活，无需重复验证"}
+        verify_token = None
+        if user and not user.get("is_active") and not already_sent:
+            verify_token = create_access_token(
+                data={"sub": user["username"], "type": "verification"},
+                expires_delta=timedelta(hours=24),
+                token_type="verification",
+            )
+            cursor.execute(
+                "UPDATE users SET verification_token=%s WHERE id=%s",
+                (verify_token, user["id"]),
+            )
 
-        verify_token = create_access_token(
-            data={"sub": user["username"], "type": "verification"},
-            expires_delta=timedelta(hours=24),
-            token_type="verification",
-        )
-        cursor.execute(
-            "UPDATE users SET verification_token=%s WHERE id=%s",
-            (verify_token, user["id"]),
-        )
-
-    try:
-        await send_verification_email(str(req.email), verify_token)
-        print(f"[MAIL] Resend verification mail sent to: {req.email}")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"邮件发送失败: {str(e)}")
-
-    return {"status": "success", "message": "验证邮件已重新发送，请查收。"}
+    if verify_token:
+        background_tasks.add_task(send_verification_email_safe, email, verify_token)
+    return {
+        "status": "success",
+        "message": "如果该邮箱存在且尚未激活，验证邮件将发送，请查收。",
+    }
 
 # --- 接口 3: 用户登录 ---
 @app.post("/api/login")
-def login(req: LoginRequest, request: Request, db=Depends(get_db)):
+def login(req: LoginRequest, request: Request, response: Response, db=Depends(get_db)):
     """用户登录接口（带失败次数限流）"""
     guard_key = _login_key(request, req.username)
-    if _login_blocked(guard_key):
+    ip_key = _client_ip(request)
+    if _login_blocked(db, guard_key, ip_key):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="登录尝试过于频繁，请稍后再试",
@@ -782,7 +917,7 @@ def login(req: LoginRequest, request: Request, db=Depends(get_db)):
         user = cursor.fetchone()
     
     if not user:
-        _record_login_failure(guard_key)
+        _record_login_failure(db, guard_key, ip_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="用户名或密码错误"
@@ -790,27 +925,40 @@ def login(req: LoginRequest, request: Request, db=Depends(get_db)):
     
     # 验证密码
     if not verify_password(req.password, user["hashed_password"]):
-        _record_login_failure(guard_key)
+        _record_login_failure(db, guard_key, ip_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="用户名或密码错误"
         )
 
     if not user.get("is_active", False):
-        _record_login_failure(guard_key)
+        _record_login_failure(db, guard_key, ip_key)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="用户名或密码错误",
         )
 
-    _clear_login_failures(guard_key)
+    _clear_login_failures(db, guard_key)
 
     # 更新最后登录时间
     with db.cursor() as cursor:
         cursor.execute("UPDATE users SET last_login=%s WHERE id=%s", (datetime.now(timezone.utc), user["id"]))
 
     # 生成 JWT Token
-    access_token = create_access_token(data={"sub": user["username"]})
+    token_version = int(user.get("token_version", 0) or 0)
+    access_token = create_access_token(
+        data={"sub": user["username"], "ver": token_version}
+    )
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        httponly=True,
+        secure=is_production_mode() or settings.DOMAIN_URL.lower().startswith("https://"),
+        samesite="lax",
+        path="/",
+    )
+    response.headers["Cache-Control"] = "no-store"
     
     print(f"[OK] 用户登录: {user['username']}")
     
@@ -825,6 +973,22 @@ def login(req: LoginRequest, request: Request, db=Depends(get_db)):
             role=user.get("role", "user")
         )
     )
+
+
+@app.post("/api/logout")
+def logout(
+    response: Response,
+    current_user: Dict[str, Any] = Depends(get_current_active_user),
+):
+    """Revoke all active JWTs for the user and clear the browser cookie."""
+    with get_db_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE users SET token_version=token_version+1 WHERE id=%s",
+                (current_user["id"],),
+            )
+    response.delete_cookie("access_token", path="/")
+    return {"status": "success", "message": "已退出登录"}
 
 # --- 接口 4: 获取当前用户信息 ---
 @app.get("/api/me")
@@ -1015,8 +1179,8 @@ def get_dashboard_stats(current_user: Dict[str, Any] = Depends(get_current_activ
 # --- 接口 5.05: 日志审计记录列表 ---
 @app.get("/api/log-records")
 def get_log_records(
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     current_user: Dict[str, Any] = Depends(get_current_active_user),
 ):
     """获取日志审计记录（按时间倒序）"""
@@ -1089,8 +1253,8 @@ def delete_log_record(record_id: int, current_user: Dict[str, Any] = Depends(get
 @app.get("/api/chat-histories")
 def get_chat_histories(
     request: Request,
-    limit: int = 50,
-    offset: int = 0,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
 ):
     conn = get_db_connection()
@@ -1349,7 +1513,7 @@ async def real_llm_analysis(log_content: str, provider: Optional[str] = None):
         return result
     except Exception as e:
         print(f"[ERROR] AI 调用出错: {e}")
-        return {"summary": f"分析服务异常: {str(e)}", "threat_level": "Unknown", "details": [], "advice": "请检查后台日志或显存状态。"}
+        return {"summary": "分析服务暂时不可用，请稍后重试", "threat_level": "Unknown", "details": [], "advice": "请稍后重试或联系管理员查看服务端日志。"}
 
 
 IOC_IPV4_RE = re.compile(r"^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$")
@@ -1435,7 +1599,8 @@ async def _fetch_abuseipdb(ioc: str) -> Dict[str, Any]:
     except httpx.TimeoutException:
         return {"source": source, "status": "timeout", "reason": "request_timeout"}
     except Exception as e:
-        return {"source": source, "status": "error", "reason": str(e)[:180]}
+        print(f"[ThreatIntel] {source} error: {type(e).__name__}: {e}")
+        return {"source": source, "status": "error", "reason": type(e).__name__}
 
 
 async def _fetch_otx(ioc: str, ioc_type: str) -> Dict[str, Any]:
@@ -1485,7 +1650,8 @@ async def _fetch_otx(ioc: str, ioc_type: str) -> Dict[str, Any]:
     except httpx.TimeoutException:
         return {"source": source, "status": "timeout", "reason": "request_timeout"}
     except Exception as e:
-        return {"source": source, "status": "error", "reason": str(e)[:180]}
+        print(f"[ThreatIntel] {source} error: {type(e).__name__}: {e}")
+        return {"source": source, "status": "error", "reason": type(e).__name__}
 
 
 def _threat_verdict(score: int) -> str:
@@ -1502,7 +1668,9 @@ def _threat_verdict(score: int) -> str:
 async def phishing_analyzer(
     req: PhishingAnalyzeRequest,
     current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    db=Depends(get_db),
 ):
+    _enforce_user_rate_limit(db, "llm_security_tool", current_user["id"])
     if not req.content or not req.content.strip():
         raise HTTPException(status_code=400, detail="邮件内容不能为空")
 
@@ -1549,19 +1717,24 @@ async def phishing_analyzer(
             },
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"分析失败: {str(e)}")
+        print(f"[SecurityTool] phishing analyzer failed: {type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail="分析服务暂时不可用，请稍后重试") from e
 
 
 @app.post("/api/security-tools/rule-generator")
 async def rule_generator(
     req: RuleGeneratorRequest,
     current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    db=Depends(get_db),
 ):
+    _enforce_user_rate_limit(db, "llm_security_tool", current_user["id"])
     if not req.requirement or not req.requirement.strip():
         raise HTTPException(status_code=400, detail="需求描述不能为空")
 
     provider = get_user_provider(current_user)
     rule_type = (req.rule_type or "yara").strip().lower()
+    if rule_type not in {"yara", "suricata", "snort"}:
+        raise HTTPException(status_code=400, detail="rule_type 仅支持 yara/suricata/snort")
     system_prompt = f"""
 You are a senior blue-team detection engineer.
 Generate practical defensive rules based on user requirement.
@@ -1596,7 +1769,8 @@ Rules:
                     async with client.stream("POST", cloud_url, headers=headers, json=payload) as resp:
                         if resp.status_code >= 400:
                             detail = (await resp.aread()).decode("utf-8", errors="ignore")[:200]
-                            yield f"⚠️ 云端请求失败({resp.status_code}): {detail}"
+                            print(f"[LLM] rule-generator cloud HTTP {resp.status_code}: {detail}")
+                            yield "⚠️ 云端服务暂时不可用，请稍后重试"
                             return
                         async for line in resp.aiter_lines():
                             if not line:
@@ -1638,7 +1812,8 @@ Rules:
                                 yield content
                                 await asyncio.sleep(0)
         except Exception as e:
-            yield f"⚠️ 生成出错: {str(e)}"
+            print(f"[LLM] rule-generator error: {type(e).__name__}: {e}")
+            yield "⚠️ 生成服务暂时不可用，请稍后重试"
 
     return StreamingResponse(
         generate(),
@@ -1651,12 +1826,19 @@ Rules:
 async def code_vulnerability_scanner(
     req: CodeAuditRequest,
     current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    db=Depends(get_db),
 ):
+    _enforce_user_rate_limit(db, "llm_security_tool", current_user["id"])
     if not req.code or not req.code.strip():
         raise HTTPException(status_code=400, detail="代码内容不能为空")
 
     provider = get_user_provider(current_user)
     language = (req.language or "python").strip().lower()
+    if language not in {
+        "python", "javascript", "typescript", "go", "java", "php",
+        "ruby", "c", "cpp", "csharp", "html", "other",
+    }:
+        language = "other"
     system_prompt = f"""
 你是高级应用安全代码审计专家。请审计用户提供的 {language} 代码，并且只返回 JSON。
 输出结构：
@@ -1694,14 +1876,17 @@ async def code_vulnerability_scanner(
             },
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"代码审计失败: {str(e)}")
+        print(f"[SecurityTool] code audit failed: {type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail="代码审计服务暂时不可用，请稍后重试") from e
 
 
 @app.post("/api/security-tools/report-explainer")
 async def scan_report_explainer(
     req: ReportExplainRequest,
     current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    db=Depends(get_db),
 ):
+    _enforce_user_rate_limit(db, "llm_security_tool", current_user["id"])
     if not req.content or not req.content.strip():
         raise HTTPException(status_code=400, detail="报告内容不能为空")
 
@@ -1739,15 +1924,17 @@ async def scan_report_explainer(
             },
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"报告解析失败: {str(e)}")
+        print(f"[SecurityTool] report explainer failed: {type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail="报告解析服务暂时不可用，请稍后重试") from e
 
 
 @app.post("/api/security-tools/threat-intel/enrich")
 async def threat_intel_enrich(
     req: ThreatIntelEnrichRequest,
     current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    db=Depends(get_db),
 ):
-    del current_user  # 保留鉴权，避免未登录调用
+    _enforce_user_rate_limit(db, "threat_intel", current_user["id"])
     ioc_raw = (req.ioc or "").strip()
     if not ioc_raw:
         raise HTTPException(status_code=400, detail="IOC 不能为空")
@@ -1847,7 +2034,9 @@ async def threat_intel_enrich(
 async def threat_intel_report(
     req: ThreatIntelReportRequest,
     current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    db=Depends(get_db),
 ):
+    _enforce_user_rate_limit(db, "llm_security_tool", current_user["id"])
     provider = get_user_provider(current_user)
     ioc = (req.ioc or "").strip()
     detected_type = (req.detected_type or "").strip().lower()
@@ -1892,7 +2081,8 @@ async def threat_intel_report(
                     async with client.stream("POST", cloud_url, headers=headers, json=payload) as resp:
                         if resp.status_code >= 400:
                             detail = (await resp.aread()).decode("utf-8", errors="ignore")[:200]
-                            yield f"⚠️ 云端请求失败({resp.status_code}): {detail}"
+                            print(f"[LLM] threat-intel report cloud HTTP {resp.status_code}: {detail}")
+                            yield "⚠️ 云端服务暂时不可用，请稍后重试"
                             return
                         async for line in resp.aiter_lines():
                             if not line:
@@ -1934,7 +2124,8 @@ async def threat_intel_report(
                                 yield content
                                 await asyncio.sleep(0)
         except Exception as e:
-            yield f"⚠️ 研判生成出错: {str(e)}"
+            print(f"[LLM] threat-intel report error: {type(e).__name__}: {e}")
+            yield "⚠️ 研判生成服务暂时不可用，请稍后重试"
 
     return StreamingResponse(
         generate(),
@@ -1957,6 +2148,8 @@ async def upload_file(
     - "rag": 强制加入 RAG 知识库
     - "analysis": 强制进行日志分析
     """
+    _enforce_user_rate_limit(db, "upload", current_user["id"])
+    file.filename = file.filename or "upload"
     file_extension = file.filename.split('.')[-1].lower() if '.' in file.filename else ''
 
     # 白名单校验：既限制可入知识库的类型，也避免把任意文件交给解析器
@@ -2096,7 +2289,7 @@ async def upload_file(
             print(f"[ERROR] RAG 上传失败: {e}")
             return {
                 "status": "error",
-                "message": str(e)
+                "message": "文件处理失败，请稍后重试"
             }
     
     # 否则，进行日志分析
@@ -2117,6 +2310,7 @@ async def upload_file(
         except HTTPException:
             raise
         except Exception as e:
+            print(f"[ERROR] 日志文件读取失败: {type(e).__name__}: {e}")
             return {
                 "filename": file.filename,
                 "status": "error",
@@ -2124,7 +2318,7 @@ async def upload_file(
                     "summary": "文件读取失败",
                     "threat_level": "Unknown",
                     "details": [],
-                    "advice": f"文件编码问题: {str(e)}"
+                    "advice": "文件内容无法读取，请确认文件格式和编码"
                 }
             }
 
@@ -2251,7 +2445,8 @@ def delete_knowledge_file(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"[ERROR] 删除知识库文件失败: {type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail="删除文件失败，请稍后重试") from e
 
 # ================= 🧠 RAG 核心组件：查询重写 =================
 from core.rag.rewrite import rewrite_query, extract_query_keywords as _extract_query_keywords, query_matches_context as _query_matches_context
@@ -2273,7 +2468,9 @@ def _normalize_chat_role(role: str) -> str:
 async def chat(
     req: ChatRequest,
     current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    db=Depends(get_db),
 ):
+    _enforce_user_rate_limit(db, "chat", current_user["id"])
     active_provider = get_user_provider(current_user)
     provider_model_name = settings.OLLAMA_MODEL_NAME if active_provider == "local" else settings.DEEPSEEK_MODEL_NAME
     # 默认不把用户提问写进日志（可能含敏感信息）；需要排障时用 LOG_USER_QUERIES=true 打开
@@ -2484,7 +2681,8 @@ Reference Material (Use only if relevant to security):
                         if resp.status_code >= 400:
                             err_text = await resp.aread()
                             detail = err_text.decode("utf-8", errors="ignore")[:600]
-                            yield f"⚠️ 云端请求失败({resp.status_code}): {detail}"
+                            print(f"[LLM] chat cloud HTTP {resp.status_code}: {detail}")
+                            yield "⚠️ 云端服务暂时不可用，请稍后重试"
                             return
                         async for line in resp.aiter_lines():
                             if not line:
@@ -2528,7 +2726,8 @@ Reference Material (Use only if relevant to security):
                                     pass
 
         except Exception as e:
-            yield f"⚠️ 生成出错: {str(e)}"
+            print(f"[LLM] chat error: {type(e).__name__}: {e}")
+            yield "⚠️ 生成服务暂时不可用，请稍后重试"
 
     async def generate():
         # Release one validated sentence at a time; an unfinished sentence stays

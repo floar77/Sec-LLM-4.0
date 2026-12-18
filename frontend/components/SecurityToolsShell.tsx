@@ -16,7 +16,7 @@ import {
   ClipboardList,
   FileSearch,
 } from 'lucide-react';
-import type { UserInfo } from '@/lib/api';
+import { logout, type UserInfo } from '@/lib/api';
 import LLMProviderToggle from '@/components/LLMProviderToggle';
 
 type ToolKey = 'hub' | 'phishing' | 'code-audit' | 'rule-generator' | 'report-explainer';
@@ -42,12 +42,11 @@ export default function SecurityToolsShell({ title, subtitle, activeTool, childr
   const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    const savedUser = localStorage.getItem('user');
+    if (!savedUser) {
       router.push('/login');
       return;
     }
-    const savedUser = localStorage.getItem('user');
     if (savedUser) {
       try {
         setUserInfo(JSON.parse(savedUser));
@@ -60,6 +59,7 @@ export default function SecurityToolsShell({ title, subtitle, activeTool, childr
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    void logout();
     router.push('/login');
   };
 

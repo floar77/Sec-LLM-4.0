@@ -9,12 +9,13 @@ Design notes:
 - XSS counts as a finding only when the browser actually executed the payload, and the
   returned ``results`` carry the request/response material the evidence store needs.
 """
-import ipaddress
-import socket
+import asyncio
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
+from core.net.address_guard import resolve_host
 from core.net.politeness import get_limiter
 from core.net.session_store import SessionStore
+from core.safety.scope import enforce_agent_url_scope
 from tools.registry import register_tool
 
 _ALLOWED_SCHEMES = {"http", "https"}
@@ -23,32 +24,6 @@ _MAX_PAGE_TEXT = 10_000
 
 
 # ---------------------------------------------------------------- SSRF guard
-def _blocked_addresses(hostname: str) -> list[str]:
-    """Resolve a hostname and return every address we refuse to reach."""
-    blocked: list[str] = []
-    try:
-        infos = socket.getaddrinfo(hostname, None)
-    except OSError as error:
-        raise ValueError(f"目标无法解析: {hostname}") from error
-    for info in infos:
-        raw = info[4][0].split("%")[0]
-        try:
-            address = ipaddress.ip_address(raw)
-        except ValueError:
-            blocked.append(raw)
-            continue
-        if (
-            address.is_private
-            or address.is_loopback
-            or address.is_link_local
-            or address.is_multicast
-            or address.is_reserved
-            or address.is_unspecified
-        ):
-            blocked.append(raw)
-    return blocked
-
-
 def validate_target_url(url: str) -> str:
     """Reject non-HTTP schemes, credentials, and internal/loopback destinations."""
     from config import settings
@@ -72,26 +47,17 @@ def validate_target_url(url: str) -> str:
     }
     if allowed and hostname not in allowed:
         raise ValueError("目标不在 AGENT_ALLOWED_TARGETS 内（工具级校验）")
+    # Per-task authorization and time window (enforced for Agent tool calls).
+    enforce_agent_url_scope(candidate)
     if getattr(settings, "AGENT_ALLOW_PRIVATE_TARGETS", False):
         return candidate
     if hostname == "localhost" or hostname.endswith(_BLOCKED_HOST_SUFFIXES):
         raise ValueError("拒绝访问本机/内网主机名")
+    # resolve_host() validates every resolved address at request time.
     try:
-        literal = ipaddress.ip_address(hostname)
-    except ValueError:
-        blocked = _blocked_addresses(hostname)
-        if blocked:
-            raise ValueError(f"目标解析到内网/保留地址: {', '.join(sorted(set(blocked))[:3])}")
-        return candidate
-    if (
-        literal.is_private
-        or literal.is_loopback
-        or literal.is_link_local
-        or literal.is_multicast
-        or literal.is_reserved
-        or literal.is_unspecified
-    ):
-        raise ValueError("拒绝访问内网/保留地址")
+        resolve_host(hostname)
+    except ValueError as error:
+        raise ValueError(str(error)) from error
     return candidate
 
 
@@ -111,7 +77,11 @@ async def _launch(playwright):
     from config import settings
 
     channel = (getattr(settings, "AGENT_BROWSER_CHANNEL", "") or "").strip()
-    kwargs = {"headless": bool(getattr(settings, "AGENT_BROWSER_HEADLESS", True))}
+    kwargs = {
+        "headless": bool(getattr(settings, "AGENT_BROWSER_HEADLESS", True)),
+        # Avoid proxy-side DNS resolution bypassing our SSRF checks.
+        "args": ["--no-proxy-server"],
+    }
     if channel:
         kwargs["channel"] = channel
     return await playwright.chromium.launch(**kwargs)
@@ -126,9 +96,38 @@ async def _new_context(browser, url: str, use_session: bool):
         except Exception:  # session store is best effort
             storage_state = None
     if hasattr(browser, "new_context"):
-        return await browser.new_context(storage_state=storage_state)
+        context = await browser.new_context(
+            storage_state=storage_state,
+            service_workers="block",
+        )
+        await _install_request_guard(context)
+        return context
     # Test doubles only expose new_page()
     return None
+
+
+async def _install_request_guard(context) -> None:
+    """Validate every browser navigation, redirect and subresource before it is sent."""
+    if context is None or not hasattr(context, "route"):
+        return
+
+    async def guard(route) -> None:
+        request_url = getattr(getattr(route, "request", None), "url", "")
+        scheme = urlsplit(request_url).scheme.lower()
+        if scheme in {"about", "blob", "data"}:
+            await route.continue_()
+            return
+        try:
+            await asyncio.to_thread(validate_target_url, request_url)
+        except Exception:
+            try:
+                await route.abort("blockedbyclient")
+            except Exception:
+                pass
+            return
+        await route.continue_()
+
+    await context.route("**/*", guard)
 
 
 async def _open_page(browser, url: str, use_session: bool):
@@ -144,6 +143,14 @@ async def _goto(page, url: str, timeout: int = 30000, wait_until: str = "domcont
     response = await page.goto(url, timeout=timeout, wait_until=wait_until)
     status = getattr(response, "status", None) if response is not None else None
     return status, getattr(page, "url", url)
+
+
+async def _goto_validated(page, url: str, timeout: int = 30000, wait_until: str = "domcontentloaded"):
+    """Validate the initial URL and the post-redirect landing URL."""
+    validate_target_url(url)
+    status, final_url = await _goto(page, url, timeout=timeout, wait_until=wait_until)
+    validate_target_url(final_url)
+    return status, final_url
 
 
 async def _close(browser, context) -> None:
@@ -194,7 +201,7 @@ async def browser_login(
         context = await _new_context(browser, url, use_session=False)
         page = await context.new_page() if context is not None else await browser.new_page()
         try:
-            status, _ = await _goto(page, url)
+            status, _ = await _goto_validated(page, url)
             await page.fill(username_selector, username)
             await page.fill(password_selector, password)
             try:
@@ -291,12 +298,7 @@ async def browser_navigate(url: str, use_session: bool = True) -> dict:
         context = None
         try:
             page, context = await _open_page(browser, url, use_session)
-            status, final_url = await _goto(page, url)
-            # 重定向可能把浏览器带到内网地址，落地后再校验一次
-            try:
-                validate_target_url(final_url)
-            except ValueError as error:
-                return _error(url, f"重定向被拒绝: {error}", final_url=final_url)
+            status, final_url = await _goto_validated(page, url)
 
             title = await page.title()
             text = await page.inner_text("body")
@@ -373,7 +375,7 @@ async def browser_crawl(url: str, max_pages: int = 0, max_depth: int = 0, use_se
                     continue
                 seen.add(current)
                 try:
-                    status, final_url = await _goto(page, current, timeout=20000)
+                    status, final_url = await _goto_validated(page, current, timeout=20000)
                     if origin_of(final_url) != origin:
                         continue
                     title = await page.title()
@@ -477,7 +479,7 @@ async def browser_check_xss(url: str, param: str, use_session: bool = True) -> d
                 query = [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True) if key != param]
                 test_url = urlunsplit(parts._replace(query=urlencode([*query, (param, payload)]), fragment=""))
                 try:
-                    status, final_url = await _goto(page, test_url, timeout=15000)
+                    status, final_url = await _goto_validated(page, test_url, timeout=15000)
                     try:
                         await page.wait_for_timeout(150)
                         executed = await page.evaluate(f"() => window.{token} === 1")
@@ -561,7 +563,7 @@ async def browser_screenshot(url: str, use_session: bool = True) -> dict:
         context = None
         try:
             page, context = await _open_page(browser, url, use_session)
-            await _goto(page, url)
+            await _goto_validated(page, url)
             screenshot = await page.screenshot(full_page=False, type="png")
             if len(screenshot) > 4_000_000:
                 return _error(url, "截图超过 4MB 上限")

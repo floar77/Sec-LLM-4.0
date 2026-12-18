@@ -87,7 +87,8 @@ async def _fetch_abuseipdb(ioc: str) -> Dict[str, Any]:
                 },
             }
     except Exception as e:
-        return {"source": "abuseipdb", "status": "error", "reason": str(e)[:180]}
+        print(f"[ThreatIntel] abuseipdb error: {type(e).__name__}: {e}")
+        return {"source": "abuseipdb", "status": "error", "reason": type(e).__name__}
 
 
 async def _fetch_otx(ioc: str, ioc_type: str) -> Dict[str, Any]:
@@ -122,7 +123,8 @@ async def _fetch_otx(ioc: str, ioc_type: str) -> Dict[str, Any]:
                 "evidence": {"pulse_count": pulse_count},
             }
     except Exception as e:
-        return {"source": "alienvault_otx", "status": "error", "reason": str(e)[:180]}
+        print(f"[ThreatIntel] alienvault_otx error: {type(e).__name__}: {e}")
+        return {"source": "alienvault_otx", "status": "error", "reason": type(e).__name__}
 
 
 @register_tool(

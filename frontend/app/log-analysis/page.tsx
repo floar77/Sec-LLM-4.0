@@ -28,6 +28,7 @@ import {
   deleteLogRecord,
   updateLogRecordStatus,
   uploadLogFile,
+  logout,
   type AnalysisResult,
   type LogRecord,
   type UserInfo,
@@ -70,15 +71,14 @@ export default function LogAnalysisPage() {
 
   useEffect(() => {
     // 检查认证状态
-    const token = localStorage.getItem('token');
-    if (!token) {
+    const savedUser = localStorage.getItem('user');
+    if (!savedUser) {
       router.push('/login');
       return;
     }
     setIsAuthenticated(true);
 
     // 读取用户信息
-    const savedUser = localStorage.getItem('user');
     if (savedUser) {
       try {
         setUserInfo(JSON.parse(savedUser));
@@ -126,6 +126,7 @@ export default function LogAnalysisPage() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    void logout();
     setShowUserMenu(false);
     router.push('/login');
   };

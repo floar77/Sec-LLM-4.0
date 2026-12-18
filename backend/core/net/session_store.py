@@ -19,8 +19,9 @@ DEFAULT_TTL_SECONDS = 1800
 _MAX_STATE_BYTES = 512 * 1024
 
 
-def _origin_key(origin: str) -> str:
-    return hashlib.sha256((origin or "").strip().lower().encode("utf-8")).hexdigest()[:16]
+def _origin_key(origin: str, namespace: str = "standalone") -> str:
+    material = f"{namespace}\0{(origin or '').strip().lower()}"
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
 
 
 class SessionStore:
@@ -34,8 +35,13 @@ class SessionStore:
         self.ttl = int(ttl)
 
     # ---- internals -----------------------------------------------------
+    def _namespace(self) -> str:
+        from core.safety.scope import current_session_namespace
+
+        return current_session_namespace()
+
     def _path(self, origin: str) -> Path:
-        return self.root / f"{_origin_key(origin)}.json"
+        return self.root / f"{_origin_key(origin, self._namespace())}.json"
 
     def _read(self, origin: str) -> Optional[Dict[str, Any]]:
         path = self._path(origin)
@@ -59,9 +65,14 @@ class SessionStore:
         if len(encoded.encode("utf-8")) > _MAX_STATE_BYTES:
             raise ValueError("session state too large")
         self.root.mkdir(parents=True, exist_ok=True)
+        try:
+            os.chmod(self.root, 0o700)
+        except OSError:
+            pass
         path = self._path(origin)
         record = {
             "origin": origin,
+            "namespace": self._namespace(),
             "saved_at": time.time(),
             "meta": {k: v for k, v in (meta or {}).items() if k in {"username_hint", "login_url", "method"}},
             "storage_state": storage_state,
@@ -104,3 +115,22 @@ class SessionStore:
             return True
         except OSError:
             return False
+
+    def clear_namespace(self) -> int:
+        """Remove all saved browser states belonging to the current Agent session."""
+        namespace = self._namespace()
+        if not self.root.is_dir():
+            return 0
+        removed = 0
+        for path in self.root.glob("*.json"):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if isinstance(record, dict) and record.get("namespace") == namespace:
+                try:
+                    path.unlink()
+                    removed += 1
+                except OSError:
+                    pass
+        return removed

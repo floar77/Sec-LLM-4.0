@@ -9,9 +9,29 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from agents.orchestrator import cancel_agent, get_session, get_session_event, list_sessions as list_agent_sessions, start_agent
+from config import settings
 from core.auth.dependencies import get_current_user_or_skill, get_db
+from core.rate_limit import consume_limit
 
 router = APIRouter(prefix="/api/agent", tags=["agent"])
+
+
+async def get_agent_user(
+    current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+) -> Dict[str, Any]:
+    """Restrict high-impact Agent tools to explicitly configured roles."""
+    allowed = {
+        item.strip().lower()
+        for item in (settings.AGENT_ALLOWED_ROLES or "").split(",")
+        if item.strip()
+    }
+    role = str(current_user.get("role") or "").strip().lower()
+    if role not in allowed:
+        raise HTTPException(
+            status_code=403,
+            detail="当前账号无权使用 Agent 扫描、代码审计或综合任务",
+        )
+    return current_user
 
 
 async def _owned_session(session_id: str, user_id: int) -> Dict[str, Any]:
@@ -24,7 +44,12 @@ async def _owned_session(session_id: str, user_id: int) -> Dict[str, Any]:
 # ---- Request/Response Models ----
 
 class AgentTaskRequest(BaseModel):
-    target: str = Field(..., description="Target URL, IP, file path, or repository")
+    target: str = Field(
+        ...,
+        min_length=1,
+        max_length=500,
+        description="Target URL, IP, file path, or repository",
+    )
     task_type: Literal["web_scan", "code_audit", "threat_intel", "comprehensive"] = Field(
         default="web_scan",
         description="web_scan | code_audit | threat_intel | comprehensive",
@@ -66,10 +91,34 @@ class AgentStatusResponse(BaseModel):
 async def run_agent_task(
     req: AgentTaskRequest,
     request: Request,
-    current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    current_user: Dict[str, Any] = Depends(get_agent_user),
     db=Depends(get_db),
 ):
     """Submit a new agent task for execution."""
+    with db.cursor() as cursor:
+        wait = consume_limit(
+            cursor,
+            "agent_tasks_hourly",
+            str(current_user["id"]),
+            settings.AGENT_TASKS_PER_HOUR,
+            3600,
+        )
+        if wait:
+            raise HTTPException(
+                status_code=429,
+                detail="Agent 任务提交过于频繁，请稍后再试",
+                headers={"Retry-After": str(wait)},
+            )
+        cursor.execute(
+            "SELECT COUNT(*) AS cnt FROM agent_sessions WHERE user_id=%s AND status='running'",
+            (current_user["id"],),
+        )
+        active = int((cursor.fetchone() or {}).get("cnt", 0) or 0)
+        if active >= settings.AGENT_MAX_ACTIVE_PER_USER:
+            raise HTTPException(
+                status_code=429,
+                detail="当前账号运行中的 Agent 任务过多，请等待已有任务结束",
+            )
     task_dict: Dict[str, Any] = {
         "target": req.target,
         "task_type": req.task_type,
@@ -87,13 +136,14 @@ async def run_agent_task(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        print(f"[Agent] Failed to start task: {type(e).__name__}: {e}")
+        raise HTTPException(status_code=500, detail="Agent 任务启动失败，请稍后重试") from e
 
 
 @router.get("/sessions")
 async def list_sessions(
     request: Request,
-    current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    current_user: Dict[str, Any] = Depends(get_agent_user),
     db=Depends(get_db),
 ):
     """List recent agent sessions."""
@@ -121,7 +171,7 @@ _MAX_STATUS_LOGS = 500
 async def get_agent_status(
     session_id: str,
     request: Request,
-    current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    current_user: Dict[str, Any] = Depends(get_agent_user),
     db=Depends(get_db),
 ):
     """Get current agent session status."""
@@ -145,7 +195,7 @@ async def get_agent_status(
 async def stream_agent_logs(
     session_id: str,
     request: Request,
-    current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    current_user: Dict[str, Any] = Depends(get_agent_user),
     db=Depends(get_db),
 ):
     """SSE stream of agent execution progress."""
@@ -188,7 +238,7 @@ async def stream_agent_logs(
 async def get_agent_report(
     session_id: str,
     request: Request,
-    current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    current_user: Dict[str, Any] = Depends(get_agent_user),
     db=Depends(get_db),
 ):
     """Get the final report for a completed agent session."""
@@ -208,7 +258,7 @@ async def get_agent_report(
 async def get_agent_diff(
     session_id: str,
     request: Request,
-    current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    current_user: Dict[str, Any] = Depends(get_agent_user),
     db=Depends(get_db),
 ):
     """Compare the findings of this scan with the previous scan of the same target."""
@@ -260,7 +310,7 @@ async def get_agent_diff(
 @router.delete("/{session_id}")
 async def cancel_agent_task(
     session_id: str,
-    current_user: Dict[str, Any] = Depends(get_current_user_or_skill),
+    current_user: Dict[str, Any] = Depends(get_agent_user),
     db=Depends(get_db),
 ):
     """Cancel an Agent task running in this worker."""

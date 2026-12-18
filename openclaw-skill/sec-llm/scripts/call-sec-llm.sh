@@ -51,10 +51,11 @@ case "$ACTION" in
     if [ -f "$CODE" ]; then
       CODE=$(cat "$CODE")
     fi
+    BODY=$(jq -n --arg code "$CODE" --arg lang "$LANG" '{code: $code, language: $lang}')
     curl -sS "${BASE_URL}/api/security-tools/code-audit" \
       -H "X-Skill-Api-Key: $API_KEY" \
       -H "Content-Type: application/json" \
-      -d "{\"code\": $(echo "$CODE" | jq -Rs .), \"language\": \"$LANG\"}"
+      -d "$BODY"
     ;;
   rule)
     REQ="$*"

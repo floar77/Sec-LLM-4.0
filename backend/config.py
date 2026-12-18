@@ -1,4 +1,5 @@
 """Sec-LLM Agent Platform Configuration."""
+import secrets
 from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -9,16 +10,28 @@ class Settings(BaseSettings):
 
     # Base
     ENV_MODE: str = "dev"
-    JWT_SECRET_KEY: str = "default-unsafe-secret-key"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+    # Leave empty in development to generate an ephemeral per-process secret.
+    # Production requires an explicitly configured random secret.
+    JWT_SECRET_KEY: str = ""
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 480
     INITIAL_ADMIN_PASSWORD: Optional[str] = None
     # Comma-separated exact origins; never "*" together with credentials.
     CORS_ALLOW_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
     # Login throttling: failures per (client, username) inside the window lock the pair out.
     LOGIN_MAX_FAILURES: int = 5
     LOGIN_FAILURE_WINDOW_SECONDS: int = 300
+    LOGIN_IP_MAX_FAILURES: int = 50
     # Minimum local-part length for self-service registration (admin stays at 12).
     USER_PASSWORD_MIN_LENGTH: int = 10
+    # Authentication abuse controls. Set TRUSTED_PROXY_IPS when behind a reverse proxy.
+    TRUSTED_PROXY_IPS: str = ""
+    TRUSTED_PROXY_HOPS: int = 1
+    REGISTER_MAX_PER_HOUR: int = 10
+    RESEND_MAX_PER_HOUR: int = 10
+    RESEND_EMAIL_COOLDOWN_SECONDS: int = 60
+    # Per-user application quotas for expensive operations.
+    USER_REQUEST_MAX_PER_MINUTE: int = 30
+    MAX_JSON_BODY_BYTES: int = 2 * 1024 * 1024
     # Uploads: hard cap before anything is written or parsed.
     MAX_UPLOAD_BYTES: int = 20 * 1024 * 1024
     UPLOAD_ALLOWED_EXTENSIONS: str = "pdf,txt,log,json,csv,md"
@@ -86,6 +99,9 @@ class Settings(BaseSettings):
     AGENT_ENFORCE_TARGET_TOOL_MATCH: bool = True
     AGENT_TASK_TIMEOUT_SECONDS: int = 1800
     AGENT_MAX_CONCURRENT: int = 4
+    AGENT_ALLOWED_ROLES: str = "admin"
+    AGENT_MAX_ACTIVE_PER_USER: int = 2
+    AGENT_TASKS_PER_HOUR: int = 20
     AGENT_BROWSER_HEADLESS: bool = True
     AGENT_DEFAULT_SCAN_MODE: str = "standard"  # standard | deep | quick
     AGENT_ALLOWED_TARGETS: str = ""  # comma-separated exact hostnames/IPs; required for production web scans
@@ -110,6 +126,7 @@ class Settings(BaseSettings):
     AGENT_SESSION_TTL_SECONDS: int = 1800
     # Reproducible evidence artifacts (request/response + PoC) per session.
     AGENT_EVIDENCE_DIR: str = "artifacts/evidence"
+    AGENT_EVIDENCE_RETENTION_DAYS: int = 30
     # Auto-fix PR helper stays disabled and is never exposed to the planner.
     AGENT_AUTOFIX_ENABLED: bool = False
     AGENT_POLICY_PATH: Optional[str] = None  # default: data/agent_optimization/active.json
@@ -121,6 +138,49 @@ class Settings(BaseSettings):
     PROMPT_INTENT_MARGIN: float = 0.04
 
 settings = Settings()
+
+_INSECURE_JWT_SECRETS = frozenset({
+    "default-unsafe-secret-key",
+    "change-me-to-a-random-64-char-string",
+    "your-random-64-char-secret",
+    "replace-me",
+    "changeme",
+})
+
+
+def is_production_mode(env_mode: Optional[str] = None) -> bool:
+    return (env_mode if env_mode is not None else settings.ENV_MODE).strip().lower() in {
+        "prod", "production"
+    }
+
+
+def resolve_jwt_secret(value: Optional[str] = None, env_mode: Optional[str] = None) -> str:
+    """Return a safe signing secret, or fail closed for unsafe/missing production values."""
+    raw = settings.JWT_SECRET_KEY if value is None else value
+    secret = (raw or "").strip()
+    if secret.lower() in _INSECURE_JWT_SECRETS:
+        raise RuntimeError(
+            "JWT_SECRET_KEY 不能使用默认值或 .env.example 中的示例占位符；"
+            "请使用至少 32 字节的随机密钥。"
+        )
+    if secret and len(secret.encode("utf-8")) < 32:
+        raise RuntimeError("JWT_SECRET_KEY 至少需要 32 字节的随机内容。")
+    if not secret:
+        if is_production_mode(env_mode):
+            raise RuntimeError("生产环境必须显式配置强随机 JWT_SECRET_KEY。")
+        return secrets.token_urlsafe(48)
+    return secret
+
+
+def validate_security_settings() -> None:
+    """Validate security-sensitive configuration at application startup."""
+    resolve_jwt_secret(settings.JWT_SECRET_KEY, settings.ENV_MODE)
+    skill_key = (settings.SEC_LLM_SKILL_API_KEY or "").strip()
+    if skill_key and len(skill_key.encode("utf-8")) < 32:
+        raise RuntimeError("SEC_LLM_SKILL_API_KEY 至少需要 32 字节的随机内容。")
+    roles = [item.strip().lower() for item in settings.AGENT_ALLOWED_ROLES.split(",") if item.strip()]
+    if not roles:
+        raise RuntimeError("AGENT_ALLOWED_ROLES 不能为空。")
 
 
 def normalize_provider(provider: Optional[str]) -> str:

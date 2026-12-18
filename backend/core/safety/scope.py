@@ -7,9 +7,11 @@ built once per session and enforced again at the tool layer (``tools.browser``).
 Production additionally requires an authorization reference (change ticket / pentest
 engagement id) so every scan can be tied back to an approval.
 """
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, FrozenSet, Iterator, List, Optional
 from urllib.parse import urlsplit
 
 PRODUCTION_MODES = {"prod", "production"}
@@ -31,6 +33,23 @@ class ScanScope:
     def as_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
+    @classmethod
+    def from_dict(cls, value: Optional[Dict[str, Any]]) -> Optional["ScanScope"]:
+        if not value:
+            return None
+        return cls(
+            target=str(value.get("target") or ""),
+            host=str(value.get("host") or "").lower().rstrip("."),
+            allowed_hosts=[
+                str(item).lower().rstrip(".")
+                for item in (value.get("allowed_hosts") or [])
+                if str(item).strip()
+            ],
+            authorization_ref=str(value.get("authorization_ref") or ""),
+            window_minutes=int(value.get("window_minutes") or 0),
+            expires_at=value.get("expires_at"),
+        )
+
     def host_allowed(self, hostname: str) -> bool:
         if not self.allowed_hosts:
             return True
@@ -42,8 +61,9 @@ class ScanScope:
         now = now or datetime.now(timezone.utc)
         try:
             return now > datetime.fromisoformat(self.expires_at)
-        except ValueError:
-            return False
+        except (TypeError, ValueError):
+            # A malformed expiry is treated as expired instead of granting unlimited access.
+            return True
 
 
 def _host_of(target: str) -> str:
@@ -104,3 +124,71 @@ def assert_in_scope(scope: Optional[ScanScope], url: str) -> None:
         raise ScopeError("目标缺少主机名")
     if host != scope.host and not scope.host_allowed(host):
         raise ScopeError(f"主机 {host} 不在本次扫描授权范围内")
+
+
+@dataclass(frozen=True)
+class AgentExecutionContext:
+    """Execution-local security context propagated to tools without LLM control."""
+
+    user_id: Optional[int]
+    session_id: str
+    scope: Optional[ScanScope] = None
+    allowed_tools: Optional[FrozenSet[str]] = None
+
+
+_AGENT_CONTEXT: ContextVar[Optional[AgentExecutionContext]] = ContextVar(
+    "agent_execution_context", default=None
+)
+
+
+def get_agent_execution_context() -> Optional[AgentExecutionContext]:
+    return _AGENT_CONTEXT.get()
+
+
+@contextmanager
+def agent_execution_context(
+    *,
+    user_id: Optional[int],
+    session_id: str,
+    scope: Optional[ScanScope] = None,
+    allowed_tools: Optional[FrozenSet[str]] = None,
+) -> Iterator[AgentExecutionContext]:
+    """Bind per-task authorization, session isolation and allowed tools."""
+    context = AgentExecutionContext(
+        user_id=user_id,
+        session_id=session_id,
+        scope=scope,
+        allowed_tools=allowed_tools,
+    )
+    token = _AGENT_CONTEXT.set(context)
+    try:
+        yield context
+    finally:
+        _AGENT_CONTEXT.reset(token)
+
+
+def current_session_namespace() -> str:
+    """Return a non-secret namespace for isolating stored browser sessions."""
+    context = _AGENT_CONTEXT.get()
+    if context is None:
+        return "standalone"
+    return f"user:{context.user_id if context.user_id is not None else 'unknown'}:session:{context.session_id}"
+
+
+def enforce_agent_url_scope(url: str) -> None:
+    """Enforce the per-task URL scope for tools called inside an Agent task."""
+    context = _AGENT_CONTEXT.get()
+    if context is None:
+        return
+    if context.scope is None:
+        raise ScopeError("当前任务类型未授予网络访问范围")
+    assert_in_scope(context.scope, url)
+
+
+def enforce_agent_tool_allowed(tool_name: str) -> None:
+    """Reject tools outside the task-type allowlist even if the planner asks for them."""
+    context = _AGENT_CONTEXT.get()
+    if context is None or context.allowed_tools is None:
+        return
+    if tool_name not in context.allowed_tools:
+        raise ScopeError(f"当前任务类型不允许调用工具: {tool_name}")

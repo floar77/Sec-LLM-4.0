@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, JSON, String, Text, create_engine
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from config import settings
@@ -22,6 +23,7 @@ class User(Base):
     full_name = Column(String(100), nullable=True)
     role = Column(String(20), default="user")
     llm_provider = Column(String(20), default="local")
+    token_version = Column(Integer, default=0, nullable=False)
     is_active = Column(Boolean, default=False)
     verification_token = Column(String(255), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
@@ -86,10 +88,14 @@ class AgentSession(Base):
 # ---- Engine factory ----
 
 def get_engine():
-    db_url = (
-        f"mysql+pymysql://{settings.MYSQL_USER}:{settings.MYSQL_PASSWORD}"
-        f"@{settings.MYSQL_HOST}:{settings.MYSQL_PORT}/{settings.MYSQL_DB}"
-        f"?charset=utf8mb4"
+    db_url = URL.create(
+        "mysql+pymysql",
+        username=settings.MYSQL_USER,
+        password=settings.MYSQL_PASSWORD,
+        host=settings.MYSQL_HOST,
+        port=settings.MYSQL_PORT,
+        database=settings.MYSQL_DB,
+        query={"charset": "utf8mb4"},
     )
     return create_engine(db_url, pool_size=10, max_overflow=20, pool_pre_ping=True)
 

@@ -42,7 +42,7 @@ class LocalBGEEmbeddings(Embeddings):
     def __init__(self, path: Path, query_prefix: str = BGE_ZH_QUERY_PREFIX) -> None:
         from sentence_transformers import SentenceTransformer
 
-        self.model = SentenceTransformer(str(path), trust_remote_code=True)
+        self.model = SentenceTransformer(str(path), local_files_only=True)
         self.query_prefix = query_prefix
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:

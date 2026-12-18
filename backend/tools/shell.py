@@ -1,13 +1,98 @@
 """Docker sandbox security-tool execution."""
+import ipaddress
+import re
 import shlex
 import uuid
+from urllib.parse import urlsplit
 
 from config import settings
+from core.safety.scope import (
+    ScopeError,
+    enforce_agent_tool_allowed,
+    get_agent_execution_context,
+)
 from tools.registry import register_tool
 
 _ALLOWED_TOOLS = {"nmap", "sqlmap", "nuclei", "ffuf", "nikto", "whatweb", "semgrep", "bandit"}
 _STDOUT_LIMIT = 1_000_000
 _STDERR_LIMIT = 256_000
+_NETWORK_TOOLS = {"nmap", "sqlmap", "nuclei", "ffuf", "nikto", "whatweb"}
+_OPTION_VALUE_SKIP = {
+    "-o", "-oN", "-oX", "-oG", "-oA", "--output", "--output-dir",
+    "-w", "-f", "--config", "-config", "-p", "--data", "--cookie",
+    "-H", "--header", "-T", "--top-ports", "--severity", "-severity",
+    "--tags", "--timeout", "-timeout", "-maxtime", "-Tuning",
+}
+_HOST_TOKEN = re.compile(r"^[A-Za-z0-9._:\[\]-]+(?::\d{1,5})?(?:/\d{1,3})?$")
+
+
+def _validate_shell_target(token: str) -> bool:
+    """Validate a URL/host/CIDR token and return True when it represents a target."""
+    from tools.browser import validate_target_url
+
+    candidate = token.strip()
+    if not candidate or candidate.startswith("/") or candidate.startswith("-"):
+        return False
+    if "://" in candidate:
+        validate_target_url(candidate)
+        return True
+    if not _HOST_TOKEN.match(candidate):
+        return False
+    try:
+        network = ipaddress.ip_network(candidate, strict=False)
+    except ValueError:
+        network = None
+    if network is not None:
+        if network.prefixlen not in (network.max_prefixlen,):
+            raise ValueError("不允许通过网段/范围扩大扫描目标")
+        validate_target_url(f"http://{candidate}")
+        return True
+    host = candidate.split("/", 1)[0]
+    try:
+        parsed_host = urlsplit(f"//{host}").hostname or ""
+    except ValueError:
+        return False
+    if parsed_host == "localhost" or "." in parsed_host or ":" in parsed_host:
+        validate_target_url(f"http://{candidate}")
+        return True
+    return False
+
+
+def _enforce_shell_scope(tool_name: str, args: list[str]) -> None:
+    """Prevent network CLI tools from leaving the per-task authorized scope."""
+    enforce_agent_tool_allowed("shell_exec")
+    context = get_agent_execution_context()
+    if context is None or tool_name not in _NETWORK_TOOLS:
+        return
+    if context.scope is None:
+        raise ScopeError("当前任务类型未授予网络访问范围")
+    if any(flag in args[1:] for flag in ("--version", "--help")):
+        return
+
+    targets: list[str] = []
+    skip_next = False
+    for token in args[1:]:
+        if skip_next:
+            skip_next = False
+            continue
+        if token in _OPTION_VALUE_SKIP:
+            skip_next = True
+            continue
+        if token.startswith("-"):
+            if "=" in token:
+                flag, value = token.split("=", 1)
+                if flag in _OPTION_VALUE_SKIP:
+                    continue
+                if "://" in value and _validate_shell_target(value):
+                    targets.append(value)
+            continue
+        try:
+            if _validate_shell_target(token):
+                targets.append(token)
+        except ValueError:
+            raise
+    if not targets:
+        raise ScopeError("网络工具命令缺少可验证的授权目标")
 
 
 async def _capture(proc):
@@ -53,6 +138,10 @@ async def shell_exec(command: str, timeout: int = 300) -> dict:
         args = []
     if not args or args[0] not in _ALLOWED_TOOLS:
         return {"stdout": "", "stderr": "Command rejected: unsupported tool", "exit_code": -1}
+    try:
+        _enforce_shell_scope(args[0], args)
+    except (ScopeError, ValueError) as error:
+        return {"stdout": "", "stderr": f"Command rejected: {error}", "exit_code": -1}
 
     sandbox_image = settings.AGENT_SANDBOX_IMAGE
     container_name = f"sec-llm-{uuid.uuid4().hex}"

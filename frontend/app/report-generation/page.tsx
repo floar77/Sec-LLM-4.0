@@ -22,7 +22,7 @@ import {
   Wrench,
   Activity,
 } from 'lucide-react';
-import { type AnalysisResult } from '@/lib/api';
+import { logout, type AnalysisResult } from '@/lib/api';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
@@ -65,8 +65,7 @@ export default function ReportGenerationPage() {
 
   useEffect(() => {
     // 检查认证状态
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!localStorage.getItem('user')) {
       router.push('/login');
       return;
     }
@@ -107,6 +106,8 @@ export default function ReportGenerationPage() {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    void logout();
     router.push('/login');
   };
 
