@@ -29,9 +29,9 @@ export default function PhishingAnalyzerPage() {
 
   return (
     <SecurityToolsShell title="钓鱼邮件智能鉴定" subtitle="识别伪造、诱导、恶意链接与附件风险" activeTool="phishing">
-      <section className="bg-slate-900/50 border border-white/5 rounded-lg p-6">
+      <section className="bg-ink-900/50 border border-line rounded-lg p-6">
         <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-3">
-          <MailWarning className="w-5 h-5 text-cyan-400" />
+          <MailWarning className="w-5 h-5 text-accent" />
           输入可疑邮件内容
         </h2>
         <textarea
@@ -39,7 +39,7 @@ export default function PhishingAnalyzerPage() {
           onChange={(e) => setEmailInput(e.target.value)}
           placeholder="粘贴邮件主题、发件人、正文或邮件头..."
           rows={10}
-          className="w-full px-4 py-3 bg-slate-800/50 border border-white/5 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+          className="w-full px-4 py-3 bg-ink-800/50 border border-line rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
         <div className="mt-3 flex items-center gap-3">
           <button
@@ -52,8 +52,8 @@ export default function PhishingAnalyzerPage() {
           {error && <span className="text-sm text-red-400">{error}</span>}
         </div>
         {result && (
-          <div className="mt-4 bg-slate-800/40 border border-white/5 rounded-lg p-4 text-sm text-gray-200 space-y-2">
-            <div>风险指数：<span className="text-cyan-300 font-semibold">{result.risk_score}</span> / 100</div>
+          <div className="mt-4 bg-ink-800/40 border border-line rounded-lg p-4 text-sm text-gray-200 space-y-2">
+            <div>风险指数：<span className="text-accent-dim font-semibold">{result.risk_score}</span> / 100</div>
             <div>判定结果：<span className="font-semibold">{result.verdict}</span></div>
             <div>摘要：{result.summary}</div>
             <div>可疑 URL：{result.suspicious_urls?.length ? result.suspicious_urls.join(' , ') : '无'}</div>

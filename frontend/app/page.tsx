@@ -1,5 +1,7 @@
 'use client';
 
+import { AppShell } from '@/components/AppShell';
+
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -670,119 +672,12 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="flex h-screen bg-slate-950 overflow-hidden">
-      {/* 左侧固定侧边栏 */}
-      <aside className="w-64 bg-slate-900 flex flex-col border-r border-slate-800">
-        {/* Logo */}
-        <div className="p-6 border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <Shield className="w-8 h-8 text-cyan-400" />
-            <div className="flex flex-col">
-              <span className="text-xl font-bold text-white leading-tight">安网智鉴</span>
-              <span className="text-xl font-bold text-white leading-tight">Sec-LLM</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 导航菜单 */}
-        <nav className="flex-1 p-4 space-y-2">
-          <button
-            onClick={() => handleMenuClick('dashboard')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'dashboard'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Home className="w-5 h-5" />
-            <span className="font-medium">仪表盘</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('chat')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'chat'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <MessageSquare className="w-5 h-5" />
-            <span className="font-medium">AI智能回答</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('threat-intel')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'threat-intel'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Activity className="w-5 h-5" />
-            <span className="font-medium">威胁情报研判</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('analysis')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'analysis'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Eye className="w-5 h-5" />
-            <span className="font-medium">日志分析</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('reports')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'reports'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <FileText className="w-5 h-5" />
-            <span className="font-medium">报告生成</span>
-          </button>
-          <button
-            onClick={() => handleMenuClick('security-tools')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'security-tools'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Wrench className="w-5 h-5" />
-            <span className="font-medium">安全工具箱</span>
-          </button>
-        </nav>
-
-        {/* 系统状态 */}
-        <div className="p-4 border-t border-slate-800">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-            <span className="text-sm text-gray-400">系统安全</span>
-          </div>
-          <p className="text-xs text-gray-500">上次扫描: {lastScanLabel}</p>
-        </div>
-
-        {/* 登出按钮 */}
-        <div className="p-4 border-t border-slate-800">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:text-white hover:bg-slate-800/50 transition-all"
-          >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">登出</span>
-          </button>
-        </div>
-      </aside>
+    <AppShell>
 
       {/* 主内容区域 */}
-      <main className="flex-1 flex flex-col overflow-hidden">
+      <div>
         {/* 顶部导航栏 */}
-        <header className="h-16 bg-slate-900/50 backdrop-blur border-b border-white/5 flex items-center justify-between px-6 relative z-50">
+        <header className="h-16 bg-ink-900/50 backdrop-blur border-b border-line flex items-center justify-between px-6 relative z-50">
           <h1 className="text-xl font-bold text-white">仪表盘</h1>
           
           <div className="flex items-center gap-4">
@@ -801,12 +696,12 @@ export default function Dashboard() {
                   }
                 }}
                 placeholder="搜索日志、IP、威胁..."
-                className="pl-10 pr-4 py-2 bg-slate-800/50 border border-white/5 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 w-64"
+                className="pl-10 pr-4 py-2 bg-ink-800/50 border border-line rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/40 w-64"
               />
               
               {/* 搜索结果下拉列表 */}
               {showSearchResults && searchResults.length > 0 && (
-                <div className="absolute top-full left-0 mt-2 w-96 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl z-50 max-h-96 overflow-y-auto">
+                <div className="absolute top-full left-0 mt-2 w-96 bg-ink-900 border border-line rounded-lg shadow-2xl z-50 max-h-96 overflow-y-auto">
                   <div className="p-2">
                     {searchResults.map((item, index) => (
                       <button
@@ -815,19 +710,19 @@ export default function Dashboard() {
                         onMouseEnter={() => setSelectedIndex(index)}
                         className={`w-full flex items-start gap-3 p-3 rounded-lg transition-colors text-left group ${
                           selectedIndex === index
-                            ? 'bg-cyan-500/20 border border-cyan-500/30'
-                            : 'hover:bg-slate-800/50'
+                            ? 'bg-accent/10 border border-accent/30'
+                            : 'hover:bg-ink-800/50'
                         }`}
                       >
-                        <div className="mt-0.5 text-cyan-400 group-hover:text-cyan-300">
+                        <div className="mt-0.5 text-accent group-hover:text-accent-dim">
                           {item.icon}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="font-semibold text-white group-hover:text-cyan-400 transition-colors">
+                            <span className="font-semibold text-white group-hover:text-accent transition-colors">
                               {item.title}
                             </span>
-                            <span className="text-xs px-2 py-0.5 bg-slate-700 text-gray-400 rounded">
+                            <span className="text-xs px-2 py-0.5 bg-ink-750 text-gray-400 rounded">
                               {item.category === 'page' ? '页面' : item.category === 'function' ? '功能' : '数据'}
                             </span>
                           </div>
@@ -835,7 +730,7 @@ export default function Dashboard() {
                             {item.description}
                           </p>
                         </div>
-                        <ArrowRight className="w-4 h-4 text-gray-500 group-hover:text-cyan-400 transition-colors flex-shrink-0 mt-1" />
+                        <ArrowRight className="w-4 h-4 text-gray-500 group-hover:text-accent transition-colors flex-shrink-0 mt-1" />
                       </button>
                     ))}
                   </div>
@@ -844,7 +739,7 @@ export default function Dashboard() {
               
               {/* 无结果提示 */}
               {showSearchResults && searchQuery.trim() && searchResults.length === 0 && (
-                <div className="absolute top-full left-0 mt-2 w-96 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl z-50 p-4">
+                <div className="absolute top-full left-0 mt-2 w-96 bg-ink-900 border border-line rounded-lg shadow-2xl z-50 p-4">
                   <p className="text-sm text-gray-400 text-center">未找到相关结果</p>
                 </div>
               )}
@@ -857,9 +752,9 @@ export default function Dashboard() {
                   <Bell className="w-5 h-5" />
                 </button>
                 {/* Tooltip */}
-                <div className="absolute right-0 top-full mt-2 px-3 py-1.5 bg-slate-800 text-white text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 pointer-events-none">
+                <div className="absolute right-0 top-full mt-2 px-3 py-1.5 bg-ink-800 text-white text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 pointer-events-none">
                   没有通知
-                  <div className="absolute -top-1 right-4 w-2 h-2 bg-slate-800 rotate-45"></div>
+                  <div className="absolute -top-1 right-4 w-2 h-2 bg-ink-800 rotate-45"></div>
                 </div>
               </div>
               <div className="relative group">
@@ -867,19 +762,19 @@ export default function Dashboard() {
                   <HelpCircle className="w-5 h-5" />
                 </button>
                 {/* Tooltip */}
-                <div className="absolute right-0 top-full mt-2 px-3 py-1.5 bg-slate-800 text-white text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 pointer-events-none">
+                <div className="absolute right-0 top-full mt-2 px-3 py-1.5 bg-ink-800 text-white text-xs rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 whitespace-nowrap z-50 pointer-events-none">
                   帮助
-                  <div className="absolute -top-1 right-4 w-2 h-2 bg-slate-800 rotate-45"></div>
+                  <div className="absolute -top-1 right-4 w-2 h-2 bg-ink-800 rotate-45"></div>
                 </div>
               </div>
               {/* 用户头像和信息 */}
               <div className="relative z-[9999]" ref={userMenuRef}>
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="flex items-center gap-2 hover:bg-slate-800/50 rounded-lg p-1.5 transition-colors"
+                  className="flex items-center gap-2 hover:bg-ink-800/50 rounded-lg p-1.5 transition-colors"
                 >
-                  <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30">
-                    <User className="w-4 h-4 text-cyan-400" />
+                  <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center border border-accent/30">
+                    <User className="w-4 h-4 text-accent" />
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-medium text-white">
@@ -893,18 +788,18 @@ export default function Dashboard() {
 
                 {/* 用户信息悬浮卡片 - 使用 fixed 定位确保在最顶层 */}
                 {showUserMenu && (
-                  <div className="fixed top-16 right-6 w-72 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl z-[9999] overflow-hidden">
+                  <div className="fixed top-16 right-6 w-72 bg-ink-900 border border-line rounded-lg shadow-2xl z-[9999] overflow-hidden">
                     {/* 头部背景 */}
-                    <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 p-4 border-b border-slate-700">
+                    <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 p-4 border-b border-line">
                       <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-full bg-cyan-500/30 flex items-center justify-center border-2 border-cyan-500/50">
-                          <User className="w-6 h-6 text-cyan-400" />
+                        <div className="w-12 h-12 rounded-full bg-cyan-500/30 flex items-center justify-center border-2 border-accent/70/50">
+                          <User className="w-6 h-6 text-accent" />
                         </div>
                         <div>
                           <p className="text-lg font-semibold text-white">
                             {userInfo?.full_name || userInfo?.username || '用户'}
                           </p>
-                          <p className="text-sm text-cyan-400">@{userInfo?.username || 'user'}</p>
+                          <p className="text-sm text-accent">@{userInfo?.username || 'user'}</p>
                         </div>
                       </div>
                     </div>
@@ -912,8 +807,8 @@ export default function Dashboard() {
                     {/* 用户详情 */}
                     <div className="p-4 space-y-3">
                       <div className="flex items-center gap-3 text-sm">
-                        <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
-                          <Shield className="w-4 h-4 text-cyan-400" />
+                        <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
+                          <Shield className="w-4 h-4 text-accent" />
                         </div>
                         <div>
                           <p className="text-gray-400 text-xs">角色</p>
@@ -925,8 +820,8 @@ export default function Dashboard() {
 
                       {userInfo?.email && (
                         <div className="flex items-center gap-3 text-sm">
-                          <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
-                            <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
+                            <svg className="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                             </svg>
                           </div>
@@ -938,7 +833,7 @@ export default function Dashboard() {
                       )}
 
                       <div className="flex items-center gap-3 text-sm">
-                        <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
                           <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                           </svg>
@@ -951,7 +846,7 @@ export default function Dashboard() {
                     </div>
 
                     {/* 操作按钮 */}
-                    <div className="border-t border-slate-700 p-2">
+                    <div className="border-t border-line p-2">
                       <button
                         onClick={handleLogout}
                         className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
@@ -978,9 +873,9 @@ export default function Dashboard() {
 
             <div className="grid grid-cols-4 gap-4">
               {/* 统计卡片 */}
-              <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+              <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <Shield className="w-8 h-8 text-cyan-400" />
+                  <Shield className="w-8 h-8 text-accent" />
                   <TrendBadge trend={dashboardStats.totalThreats.trend} />
                 </div>
                 <p className="text-3xl font-bold text-white mb-1">
@@ -989,9 +884,9 @@ export default function Dashboard() {
                 <p className="text-sm text-gray-400">已阻止威胁总数</p>
               </div>
 
-              <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+              <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <Network className="w-8 h-8 text-cyan-400" />
+                  <Network className="w-8 h-8 text-accent" />
                   <TrendBadge trend={dashboardStats.networkTraffic.trend} />
                 </div>
                 <p className="text-3xl font-bold text-white mb-1">
@@ -1000,9 +895,9 @@ export default function Dashboard() {
                 <p className="text-sm text-gray-400">网络流量</p>
               </div>
 
-              <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+              <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <Server className="w-8 h-8 text-cyan-400" />
+                  <Server className="w-8 h-8 text-accent" />
                   <TrendBadge trend={dashboardStats.activeEndpoints.trend} />
                 </div>
                 <p className="text-3xl font-bold text-white mb-1">
@@ -1011,9 +906,9 @@ export default function Dashboard() {
                 <p className="text-sm text-gray-400">在线用户</p>
               </div>
 
-              <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+              <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <Lock className="w-8 h-8 text-cyan-400" />
+                  <Lock className="w-8 h-8 text-accent" />
                   <span className="text-xs text-gray-400">
                     {securityScoreDetail?.computed ? securityScoreDetail.grade : '—'}
                   </span>
@@ -1024,7 +919,7 @@ export default function Dashboard() {
                 <p className="text-sm text-gray-400 mb-2">安全评分</p>
                 {securityScoreDetail?.computed ? (
                   <details className="text-xs text-gray-400">
-                    <summary className="cursor-pointer text-cyan-400 hover:text-cyan-300">计算依据</summary>
+                    <summary className="cursor-pointer text-accent hover:text-accent-dim">计算依据</summary>
                     <ul className="mt-2 space-y-1">
                       {securityScoreDetail.penalties.length === 0 ? (
                         <li>当前没有扣分项（满分 100）</li>
@@ -1035,7 +930,7 @@ export default function Dashboard() {
                           </li>
                         ))
                       )}
-                      <li className="text-gray-500 pt-1 border-t border-white/5 mt-1">
+                      <li className="text-gray-500 pt-1 border-t border-line mt-1">
                         {securityScoreDetail.formula}
                       </li>
                       <li className="text-gray-500">统计范围：{securityScoreDetail.window}</li>
@@ -1051,7 +946,7 @@ export default function Dashboard() {
           {/* 中间行 */}
           <div className="grid grid-cols-3 gap-6">
             {/* 威胁流量分析图表 */}
-            <div className="col-span-2 bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+            <div className="col-span-2 bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
               <h3 className="text-lg font-semibold text-white mb-4">威胁流量分析</h3>
               <ResponsiveContainer width="100%" height={300}>
                 <AreaChart data={threatTrafficData}>
@@ -1089,11 +984,11 @@ export default function Dashboard() {
             </div>
 
             {/* 统计卡片 */}
-            <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+            <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
               <h3 className="text-lg font-semibold text-white mb-4">系统统计</h3>
               <div className="grid grid-cols-2 gap-4">
                 {/* 威胁检测 */}
-                <div className="bg-slate-800/50 border border-red-500/20 rounded-lg p-4 hover:border-red-500/40 transition-all">
+                <div className="bg-ink-800/50 border border-red-500/20 rounded-lg p-4 hover:border-red-500/40 transition-all">
                   <div className="flex items-center justify-between mb-2">
                     <AlertTriangle className="w-6 h-6 text-red-400" />
                     <div className="text-right">
@@ -1107,7 +1002,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* AI 交互 */}
-                <div className="bg-slate-800/50 border border-purple-500/20 rounded-lg p-4 hover:border-purple-500/40 transition-all">
+                <div className="bg-ink-800/50 border border-purple-500/20 rounded-lg p-4 hover:border-purple-500/40 transition-all">
                   <div className="flex items-center justify-between mb-2">
                     <MessageSquare className="w-6 h-6 text-purple-400" />
                     <div className="text-right">
@@ -1121,9 +1016,9 @@ export default function Dashboard() {
                 </div>
 
                 {/* 日志审计 */}
-                <div className="bg-slate-800/50 border border-cyan-500/20 rounded-lg p-4 hover:border-cyan-500/40 transition-all">
+                <div className="bg-ink-800/50 border border-accent/70/20 rounded-lg p-4 hover:border-accent/40 transition-all">
                   <div className="flex items-center justify-between mb-2">
-                    <Eye className="w-6 h-6 text-cyan-400" />
+                    <Eye className="w-6 h-6 text-accent" />
                     <div className="text-right">
                       <p className="text-2xl font-bold text-white">{auditCount}</p>
                       <p className="text-xs text-gray-400">日志审计</p>
@@ -1135,7 +1030,7 @@ export default function Dashboard() {
                 </div>
 
                 {/* 防御等级 */}
-                <div className="bg-slate-800/50 border border-green-500/20 rounded-lg p-4 hover:border-green-500/40 transition-all">
+                <div className="bg-ink-800/50 border border-green-500/20 rounded-lg p-4 hover:border-green-500/40 transition-all">
                   <div className="flex items-center justify-between mb-2">
                     <Shield className="w-6 h-6 text-green-400" />
                     <div className="text-right">
@@ -1152,7 +1047,7 @@ export default function Dashboard() {
           {/* 底部行 */}
           <div className="grid grid-cols-2 gap-6">
             {/* 欢迎区域和状态指示器 */}
-            <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+            <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
               {/* 欢迎区域 */}
               <div className="mb-6">
                 <h2 className="text-2xl font-bold text-white mb-2">Welcome back, Commander.</h2>
@@ -1238,11 +1133,11 @@ export default function Dashboard() {
               <div className="mt-6 grid grid-cols-3 gap-3">
                 <button
                   onClick={() => router.push('/log-analysis')}
-                  className="group relative overflow-hidden bg-slate-800/50 hover:bg-slate-800 border border-white/5 rounded-lg p-4 transition-all hover:border-cyan-500/50 hover:shadow-lg hover:shadow-cyan-500/20"
+                  className="group relative overflow-hidden bg-ink-800/50 hover:bg-ink-800 border border-line rounded-lg p-4 transition-all hover:border-accent/70/50 hover:shadow-lg hover:shadow-cyan-500/20"
                 >
                   <div className="flex flex-col items-center gap-2">
-                    <div className="w-10 h-10 rounded-lg bg-cyan-500/20 flex items-center justify-center group-hover:bg-cyan-500/30 transition-colors">
-                      <Eye className="w-5 h-5 text-cyan-400" />
+                    <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center group-hover:bg-cyan-500/30 transition-colors">
+                      <Eye className="w-5 h-5 text-accent" />
                     </div>
                     <span className="text-xs font-medium text-white">启动日志审计</span>
                   </div>
@@ -1250,7 +1145,7 @@ export default function Dashboard() {
 
                 <button
                   onClick={() => router.push('/chat')}
-                  className="group relative overflow-hidden bg-slate-800/50 hover:bg-slate-800 border border-white/5 rounded-lg p-4 transition-all hover:border-purple-500/50 hover:shadow-lg hover:shadow-purple-500/20"
+                  className="group relative overflow-hidden bg-ink-800/50 hover:bg-ink-800 border border-line rounded-lg p-4 transition-all hover:border-purple-500/50 hover:shadow-lg hover:shadow-purple-500/20"
                 >
                   <div className="flex flex-col items-center gap-2">
                     <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center group-hover:bg-purple-500/30 transition-colors">
@@ -1262,7 +1157,7 @@ export default function Dashboard() {
 
                 <button
                   onClick={() => router.push('/report-generation')}
-                  className="group relative overflow-hidden bg-slate-800/50 hover:bg-slate-800 border border-white/5 rounded-lg p-4 transition-all hover:border-pink-500/50 hover:shadow-lg hover:shadow-pink-500/20"
+                  className="group relative overflow-hidden bg-ink-800/50 hover:bg-ink-800 border border-line rounded-lg p-4 transition-all hover:border-pink-500/50 hover:shadow-lg hover:shadow-pink-500/20"
                 >
                   <div className="flex flex-col items-center gap-2">
                     <div className="w-10 h-10 rounded-lg bg-pink-500/20 flex items-center justify-center group-hover:bg-pink-500/30 transition-colors">
@@ -1275,21 +1170,21 @@ export default function Dashboard() {
             </div>
 
             {/* 系统状态 */}
-            <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+            <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
               <h3 className="text-lg font-semibold text-white mb-4">系统状态</h3>
               <div className="space-y-6">
                 {/* CPU */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <Cpu className="w-5 h-5 text-cyan-400" />
+                      <Cpu className="w-5 h-5 text-accent" />
                       <span className="text-sm font-medium text-white">CPU 使用率</span>
                     </div>
                     <span className="text-sm font-bold text-white font-mono">
                       {animatedCpu}%
                     </span>
                   </div>
-                  <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-ink-800 rounded-full h-2 overflow-hidden">
                     <div
                       className="bg-gradient-to-r from-green-500 to-green-400 h-2 rounded-full transition-all duration-100 ease-out"
                       style={{ width: `${animatedCpu}%` }}
@@ -1311,7 +1206,7 @@ export default function Dashboard() {
                       {systemStatus ? systemStatus.memory.used : '0GB'} / {systemStatus?.memory.total || '16GB'}
                     </span>
                   </div>
-                  <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-ink-800 rounded-full h-2 overflow-hidden">
                     <div
                       className="bg-gradient-to-r from-blue-500 to-blue-400 h-2 rounded-full transition-all duration-100 ease-out"
                       style={{ width: `${animatedMemory}%` }}
@@ -1333,7 +1228,7 @@ export default function Dashboard() {
                       {systemStatus ? systemStatus.storage.used : '0TB'} / {systemStatus?.storage.total || '4TB'}
                     </span>
                   </div>
-                  <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                  <div className="w-full bg-ink-800 rounded-full h-2 overflow-hidden">
                     <div
                       className="bg-gradient-to-r from-purple-500 to-purple-400 h-2 rounded-full transition-all duration-100 ease-out"
                       style={{ width: `${animatedStorage}%` }}
@@ -1345,9 +1240,9 @@ export default function Dashboard() {
                 </div>
 
                 {/* 网络状态 */}
-                <div className="bg-slate-800/50 rounded-lg p-4 border border-white/5">
+                <div className="bg-ink-800/50 rounded-lg p-4 border border-line">
                   <div className="flex items-center gap-2 mb-2">
-                    <Wifi className="w-5 h-5 text-cyan-400 animate-pulse" />
+                    <Wifi className="w-5 h-5 text-accent animate-pulse" />
                     <span className="text-sm font-medium text-white">
                       {systemStatus?.network.speed || '连接中...'}
                     </span>
@@ -1362,15 +1257,15 @@ export default function Dashboard() {
           </div>
 
           {/* 日志审计记录 */}
-          <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+          <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                <Eye className="w-5 h-5 text-cyan-400" />
+                <Eye className="w-5 h-5 text-accent" />
                 日志审计记录
               </h3>
               <button
                 onClick={loadLogRecords}
-                className="text-xs text-cyan-400 hover:text-cyan-300 transition-colors"
+                className="text-xs text-accent hover:text-accent-dim transition-colors"
               >
                 刷新
               </button>
@@ -1384,7 +1279,7 @@ export default function Dashboard() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-gray-400 border-b border-slate-700">
+                    <tr className="text-left text-gray-400 border-b border-line">
                       <th className="py-2 pr-4">时间</th>
                       <th className="py-2 pr-4">文件</th>
                       <th className="py-2 pr-4">等级</th>
@@ -1396,7 +1291,7 @@ export default function Dashboard() {
                   </thead>
                   <tbody>
                     {logRecords.map((record) => (
-                      <tr key={record.id} className="border-b border-slate-800 text-gray-300">
+                      <tr key={record.id} className="border-b border-line text-gray-300">
                         <td className="py-2 pr-4 whitespace-nowrap">
                           {formatLogTime(record.upload_time)}
                         </td>
@@ -1418,7 +1313,7 @@ export default function Dashboard() {
             )}
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

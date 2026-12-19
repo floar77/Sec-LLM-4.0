@@ -1,5 +1,7 @@
 'use client';
 
+import { AppShell } from '@/components/AppShell';
+
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -318,119 +320,12 @@ export default function LogAnalysisPage() {
   }
 
   return (
-    <div className="flex h-screen bg-slate-950 overflow-hidden">
-      {/* 左侧固定侧边栏 */}
-      <aside className="w-64 bg-slate-900 flex flex-col border-r border-slate-800">
-        {/* Logo */}
-        <div className="p-6 border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <Shield className="w-8 h-8 text-cyan-400" />
-            <div className="flex flex-col">
-              <span className="text-xl font-bold text-white leading-tight">安网智鉴</span>
-              <span className="text-xl font-bold text-white leading-tight">Sec-LLM</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 导航菜单 */}
-        <nav className="flex-1 p-4 space-y-2">
-          <button
-            onClick={() => handleMenuClick('dashboard')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'dashboard'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Home className="w-5 h-5" />
-            <span className="font-medium">仪表盘</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('chat')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'chat'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <MessageSquare className="w-5 h-5" />
-            <span className="font-medium">AI智能回答</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('threat-intel')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'threat-intel'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Activity className="w-5 h-5" />
-            <span className="font-medium">威胁情报研判</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('analysis')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'analysis'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Eye className="w-5 h-5" />
-            <span className="font-medium">日志分析</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('reports')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'reports'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <FileText className="w-5 h-5" />
-            <span className="font-medium">报告生成</span>
-          </button>
-          <button
-            onClick={() => handleMenuClick('security-tools')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'security-tools'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Wrench className="w-5 h-5" />
-            <span className="font-medium">安全工具箱</span>
-          </button>
-        </nav>
-
-        {/* 系统状态 */}
-        <div className="p-4 border-t border-slate-800">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-            <span className="text-sm text-gray-400">系统安全</span>
-          </div>
-          <p className="text-xs text-gray-500">上次扫描: {lastScanMinutes} 分钟前</p>
-        </div>
-
-        {/* 登出按钮 */}
-        <div className="p-4 border-t border-slate-800">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:text-white hover:bg-slate-800/50 transition-all"
-          >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">登出</span>
-          </button>
-        </div>
-      </aside>
+    <AppShell>
 
       {/* 主内容区域 */}
-      <main className="flex-1 flex flex-col overflow-hidden">
+      <div>
         {/* 顶部标题栏 */}
-        <header className="h-16 bg-slate-900/50 backdrop-blur border-b border-white/5 flex items-center justify-between px-6 relative z-50">
+        <header className="h-16 bg-ink-900/50 backdrop-blur border-b border-line flex items-center justify-between px-6 relative z-50">
           <div>
             <h1 className="text-xl font-bold text-white">智能日志分析</h1>
             <p className="text-xs text-gray-400">AI-Powered Log Analysis</p>
@@ -445,7 +340,7 @@ export default function LogAnalysisPage() {
               <input
                 type="text"
                 placeholder="搜索日志、IP、威胁..."
-                className="pl-10 pr-4 py-2 bg-slate-800/50 border border-white/5 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 w-64"
+                className="pl-10 pr-4 py-2 bg-ink-800/50 border border-line rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/40 w-64"
               />
             </div>
 
@@ -461,10 +356,10 @@ export default function LogAnalysisPage() {
               <div className="relative z-[9999]" ref={userMenuRef}>
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="flex items-center gap-2 hover:bg-slate-800/50 rounded-lg p-1.5 transition-colors"
+                  className="flex items-center gap-2 hover:bg-ink-800/50 rounded-lg p-1.5 transition-colors"
                 >
-                  <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30">
-                    <User className="w-4 h-4 text-cyan-400" />
+                  <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center border border-accent/30">
+                    <User className="w-4 h-4 text-accent" />
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-medium text-white">
@@ -478,18 +373,18 @@ export default function LogAnalysisPage() {
 
                 {/* 用户信息悬浮卡片 */}
                 {showUserMenu && (
-                  <div className="fixed top-16 right-6 w-72 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl z-[9999] overflow-hidden">
+                  <div className="fixed top-16 right-6 w-72 bg-ink-900 border border-line rounded-lg shadow-2xl z-[9999] overflow-hidden">
                     {/* 头部背景 */}
-                    <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 p-4 border-b border-slate-700">
+                    <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 p-4 border-b border-line">
                       <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-full bg-cyan-500/30 flex items-center justify-center border-2 border-cyan-500/50">
-                          <User className="w-6 h-6 text-cyan-400" />
+                        <div className="w-12 h-12 rounded-full bg-cyan-500/30 flex items-center justify-center border-2 border-accent/70/50">
+                          <User className="w-6 h-6 text-accent" />
                         </div>
                         <div>
                           <p className="text-lg font-semibold text-white">
                             {userInfo?.full_name || userInfo?.username || '用户'}
                           </p>
-                          <p className="text-sm text-cyan-400">@{userInfo?.username || 'user'}</p>
+                          <p className="text-sm text-accent">@{userInfo?.username || 'user'}</p>
                         </div>
                       </div>
                     </div>
@@ -497,8 +392,8 @@ export default function LogAnalysisPage() {
                     {/* 用户详情 */}
                     <div className="p-4 space-y-3">
                       <div className="flex items-center gap-3 text-sm">
-                        <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
-                          <Shield className="w-4 h-4 text-cyan-400" />
+                        <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
+                          <Shield className="w-4 h-4 text-accent" />
                         </div>
                         <div>
                           <p className="text-gray-400 text-xs">角色</p>
@@ -510,8 +405,8 @@ export default function LogAnalysisPage() {
 
                       {userInfo?.email && (
                         <div className="flex items-center gap-3 text-sm">
-                          <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
-                            <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
+                            <svg className="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                             </svg>
                           </div>
@@ -523,7 +418,7 @@ export default function LogAnalysisPage() {
                       )}
 
                       <div className="flex items-center gap-3 text-sm">
-                        <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
                           <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                           </svg>
@@ -536,7 +431,7 @@ export default function LogAnalysisPage() {
                     </div>
 
                     {/* 操作按钮 */}
-                    <div className="border-t border-slate-700 p-2">
+                    <div className="border-t border-line p-2">
                       <button
                         onClick={handleLogout}
                         className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
@@ -556,9 +451,9 @@ export default function LogAnalysisPage() {
         <div className="flex-1 overflow-y-auto p-6 relative z-0">
           <div className="max-w-5xl mx-auto space-y-6">
             {/* 文件上传区域 */}
-            <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-8">
+            <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-8">
               <h2 className="text-2xl font-bold text-white mb-2 flex items-center gap-2">
-                <FileCode className="w-6 h-6 text-cyan-400" />
+                <FileCode className="w-6 h-6 text-accent" />
                 日志文件上传
               </h2>
               <p className="text-gray-400 mb-6">上传日志文件，AI 将自动分析其中的安全威胁</p>
@@ -582,18 +477,18 @@ export default function LogAnalysisPage() {
                 className={`border-2 border-dashed rounded-lg p-12 text-center cursor-pointer transition-all ${
                   isDragging
                     ? 'border-cyan-400 bg-cyan-400/10'
-                    : 'border-gray-700 hover:border-cyan-500/50 hover:bg-slate-800/30'
+                    : 'border-gray-700 hover:border-accent/70/50 hover:bg-ink-800/30'
                 }`}
               >
                 {isLoading ? (
                   <div className="space-y-4">
                     <div className="inline-block w-16 h-16 border-4 border-cyan-400 border-t-transparent rounded-full animate-spin"></div>
-                    <p className="text-cyan-400 text-lg font-semibold">系统正在扫描中...</p>
+                    <p className="text-accent text-lg font-semibold">系统正在扫描中...</p>
                     <p className="text-gray-400 text-sm">正在分析日志文件，请稍候</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <UploadCloud className="w-16 h-16 text-cyan-400 mx-auto" />
+                    <UploadCloud className="w-16 h-16 text-accent mx-auto" />
                     <div>
                       <p className="text-white text-lg font-semibold mb-2">
                         拖拽文件到此处或点击上传
@@ -616,8 +511,8 @@ export default function LogAnalysisPage() {
 
               {/* 文件名显示 */}
               {fileName && !isLoading && (
-                <div className="mt-4 p-4 bg-slate-800/50 rounded-lg flex items-center gap-3">
-                  <FileCode className="w-5 h-5 text-cyan-400" />
+                <div className="mt-4 p-4 bg-ink-800/50 rounded-lg flex items-center gap-3">
+                  <FileCode className="w-5 h-5 text-accent" />
                   <span className="text-gray-300">{fileName}</span>
                 </div>
               )}
@@ -628,7 +523,7 @@ export default function LogAnalysisPage() {
               <div className="space-y-6">
                 {/* 威胁概览卡片 */}
                 <div
-                  className={`bg-slate-900/50 backdrop-blur border-2 rounded-lg p-6 ${getThreatLevelColor(
+                  className={`bg-ink-900/50 backdrop-blur border-2 rounded-lg p-6 ${getThreatLevelColor(
                     analysisResult.threat_level
                   )}`}
                 >
@@ -650,15 +545,15 @@ export default function LogAnalysisPage() {
                   </div>
 
                   {/* 建议 */}
-                  <div className="p-4 bg-slate-800/50 rounded-lg border border-white/5">
-                    <p className="text-sm font-semibold text-cyan-400 mb-2">💡 安全建议</p>
+                  <div className="p-4 bg-ink-800/50 rounded-lg border border-line">
+                    <p className="text-sm font-semibold text-accent mb-2">💡 安全建议</p>
                     <p className="text-gray-300 text-sm">{analysisResult.advice}</p>
                   </div>
                 </div>
 
                 {/* 威胁详情列表 */}
                 {analysisResult.details && analysisResult.details.length > 0 && (
-                  <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+                  <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
                     <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
                       <ShieldAlert className="w-5 h-5 text-red-400" />
                       威胁详情
@@ -667,7 +562,7 @@ export default function LogAnalysisPage() {
                       {analysisResult.details.map((detail, index) => (
                         <div
                           key={index}
-                          className="bg-slate-800/50 border border-white/5 rounded-lg p-4 hover:border-red-500/30 transition-all"
+                          className="bg-ink-800/50 border border-line rounded-lg p-4 hover:border-red-500/30 transition-all"
                         >
                           <div className="flex items-start justify-between mb-3">
                             <div className="flex items-center gap-2">
@@ -681,8 +576,8 @@ export default function LogAnalysisPage() {
                             {/* Payload 代码块 */}
                             <div>
                               <p className="text-xs text-gray-400 mb-1">Payload:</p>
-                              <div className="bg-slate-950 border border-gray-700 rounded p-3 font-mono text-sm">
-                                <code className="text-cyan-400 break-all">{detail.payload}</code>
+                              <div className="bg-ink-950 border border-gray-700 rounded p-3 font-mono text-sm">
+                                <code className="text-accent break-all">{detail.payload}</code>
                               </div>
                             </div>
 
@@ -701,7 +596,7 @@ export default function LogAnalysisPage() {
             )}
 
             {/* 日志审计记录 */}
-            <div className="bg-slate-900/50 backdrop-blur border border-white/5 rounded-lg p-6">
+            <div className="bg-ink-900/50 backdrop-blur border border-line rounded-lg p-6">
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-xl font-bold text-white flex items-center gap-2">
                   <ShieldAlert className="w-5 h-5 text-red-400" />
@@ -709,7 +604,7 @@ export default function LogAnalysisPage() {
                 </h3>
                 <button
                   onClick={loadLogRecords}
-                  className="text-xs text-cyan-400 hover:text-cyan-300 transition-colors"
+                  className="text-xs text-accent hover:text-accent-dim transition-colors"
                 >
                   刷新
                 </button>
@@ -723,7 +618,7 @@ export default function LogAnalysisPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-left text-gray-400 border-b border-slate-700">
+                      <tr className="text-left text-gray-400 border-b border-line">
                         <th className="py-2 pr-4">时间</th>
                         <th className="py-2 pr-4">文件</th>
                         <th className="py-2 pr-4">等级</th>
@@ -735,7 +630,7 @@ export default function LogAnalysisPage() {
                     </thead>
                     <tbody>
                       {logRecords.map((record) => (
-                        <tr key={record.id} className="border-b border-slate-800 text-gray-300">
+                        <tr key={record.id} className="border-b border-line text-gray-300">
                           <td className="py-2 pr-4 whitespace-nowrap">{formatLogTime(record.upload_time)}</td>
                           <td className="py-2 pr-4">{record.filename || '-'}</td>
                           <td className={`py-2 pr-4 ${getThreatLevelTextColor(record.threat_level)}`}>
@@ -753,7 +648,7 @@ export default function LogAnalysisPage() {
                                   event.target.value as LogRecord['status']
                                 )
                               }
-                              className="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-gray-200"
+                              className="bg-ink-900 border border-line rounded px-2 py-1 text-xs text-gray-200"
                             >
                               <option value="unresolved">未解决</option>
                               <option value="resolved">已解决</option>
@@ -780,7 +675,7 @@ export default function LogAnalysisPage() {
             {/* 空状态提示 */}
             {!analysisResult && !isLoading && !error && (
               <div className="text-center py-12">
-                <Shield className="w-16 h-16 text-cyan-400 mx-auto mb-4 opacity-50" />
+                <Shield className="w-16 h-16 text-accent mx-auto mb-4 opacity-50" />
                 <p className="text-gray-400 text-lg">上传日志文件开始分析</p>
                 <p className="text-gray-500 text-sm mt-2">
                   AI 将自动检测日志中的安全威胁和异常行为
@@ -789,7 +684,7 @@ export default function LogAnalysisPage() {
             )}
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

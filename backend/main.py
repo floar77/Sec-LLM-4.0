@@ -426,6 +426,10 @@ app.add_middleware(SecurityHeadersMiddleware)
 from api.agent import router as agent_router
 app.include_router(agent_router)
 
+# --- Team collaboration routes ---
+from api.teams import router as teams_router
+app.include_router(teams_router)
+
 # --- Import tools to auto-register with the tool registry ---
 import tools.phishing      # noqa: E402
 import tools.code_audit    # noqa: E402
@@ -438,6 +442,7 @@ import tools.source_reader  # noqa: E402
 import tools.sqli           # noqa: E402
 import tools.lfi            # noqa: E402
 import tools.ssrf           # noqa: E402
+import tools.cmdi           # noqa: E402
 import tools.api_discovery  # noqa: E402
 
 # 配置 CORS：默认只放行本机前端，不再使用通配符 + 凭据的组合

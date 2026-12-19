@@ -4,7 +4,9 @@ Not a web framework: a ``http.server`` handler is enough, keeps the test offline
 lets each endpoint demonstrate exactly one signal the detectors must catch.
 """
 import json
+import re
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Tuple
 from urllib.parse import parse_qs, urlsplit
@@ -48,6 +50,10 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(200, "upstream error: Connection refused while contacting " + upstream)
             else:
                 self._send(200, "<html><body>fetched remote page</body></html>")
+            return
+
+        if parts.path == "/exec":
+            self._respond_exec(value)
             return
 
         if parts.path == "/openapi.json":
@@ -111,6 +117,19 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(200, "no results")
         else:
             self._send(200, "<html><body>" + "result item " * 120 + "</body></html>")
+
+    def _respond_exec(self, value: str) -> None:
+        # 模拟 PHP system()/exec()：sleep N → 真的睡 N 秒；echo X → 回显 X
+        match = re.search(r"sleep\s+(\d+)", value)
+        if match:
+            time.sleep(min(int(match.group(1)), 5))
+            self._send(200, "<html><body>exec ok</body></html>")
+            return
+        if "echo" in value:
+            output = value.split("echo", 1)[1].strip().strip("\"'`;|& ")
+            self._send(200, f"<html><body>output: {output}</body></html>")
+            return
+        self._send(200, "<html><body>exec ok</body></html>")
 
 
 def start(port: int = 0) -> Tuple[ThreadingHTTPServer, str, threading.Thread]:

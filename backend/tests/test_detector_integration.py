@@ -58,6 +58,17 @@ def test_lfi_detected_against_real_target(target, private_lab):
     assert any(r["signal"] == "file_marker" for r in result["results"])
 
 
+def test_cmdi_detected_against_real_target(target, private_lab):
+    from tools import cmdi
+
+    result = asyncio.run(cmdi.cmdi_probe(f"{target}/exec?q=ping", "q"))
+    assert result["status"] == "success"
+    assert result["vulnerable"] is True, result
+    signals = {r["signal"] for r in result["results"] if r.get("conclusive")}
+    assert signals & {"time_delay", "command_echo"}
+    assert result["findings"][0]["severity"] == "Critical"
+
+
 def test_sqli_detected_over_form_post(target, private_lab):
     from tools import sqli
 
