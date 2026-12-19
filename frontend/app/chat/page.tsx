@@ -321,7 +321,7 @@ export default function ChatPage() {
         content: msg.content,
       }));
 
-      const backendBaseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+      const backendBaseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
       chatAbortRef.current?.abort();
       const controller = new AbortController();
       chatAbortRef.current = controller;

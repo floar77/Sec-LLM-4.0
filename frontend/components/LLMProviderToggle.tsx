@@ -18,25 +18,34 @@ export default function LLMProviderToggle({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const onAuthExpiredRef = useRef(onAuthExpired);
+  onAuthExpiredRef.current = onAuthExpired;
   const onProviderChangeRef = useRef(onProviderChange);
   onProviderChangeRef.current = onProviderChange;
 
   useEffect(() => {
+    let cancelled = false;
+
     const loadProvider = async () => {
       try {
         const data = await getLLMProvider();
+        if (cancelled) return;
         setActiveProvider(data.provider);
         onProviderChangeRef.current?.(data.provider);
       } catch (err: any) {
-        if (err?.response?.status === 401 && onAuthExpired) {
-          onAuthExpired();
+        if (cancelled) return;
+        if (err?.response?.status === 401 && onAuthExpiredRef.current) {
+          onAuthExpiredRef.current();
           return;
         }
         setError(err?.response?.data?.detail || '引擎状态读取失败');
       }
     };
     void loadProvider();
-  }, [onAuthExpired]);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleToggle = async () => {
     if (loading) return;

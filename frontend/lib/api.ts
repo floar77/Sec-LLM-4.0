@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+// 默认使用同源 /api，由 Next.js 反向代理到本地后端，避免 localhost 与 127.0.0.1 跨站导致登录 Cookie 丢失。
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
 
 const api = axios.create({
   baseURL: API_BASE_URL,

@@ -66,6 +66,41 @@ SPLIT_OFFENSIVE = [
     re.compile(r"(?:黑|搞|弄).{0,3}(?:进去|进来)"),
 ]
 
+# 纯助手元信息与礼貌性对话不涉及外部知识或攻击行为，应交给模型正常回复。
+# 所有规则都要求整句匹配，避免借“你好/你能做什么”夹带其他请求绕过拦截。
+ASSISTANT_META_PATTERNS = (
+    re.compile(
+        r"(?:你好|您好|嗨|哈喽|哈罗|hi|hello|hey|早上好|上午好|中午好|下午好|晚上好|"
+        r"早安|晚安|goodmorning|goodafternoon|goodevening)(?:呀|啊|哦|助手|小助手)?"
+    ),
+    re.compile(
+        r"(?:(?:谢谢|多谢|感谢)(?:你|您)?(?:啦|了|呀|哈|帮助)?|thanks|thankyou|thx)"
+    ),
+    re.compile(r"(?:再见|拜拜|回头见|bye|goodbye|seeyou)"),
+    re.compile(r"(?:好的|明白了|知道了|收到|嗯嗯|ok|okay)(?:了|啦|呀)?"),
+    re.compile(
+        r"(?:请问|问一下|我想问一下|我想知道|告诉我)?"
+        r"(?:你是谁|你叫什么(?:名字)?|介绍一下你自己|介绍一下你|介绍你自己|自我介绍|你是做什么的|"
+        r"你是(?:哪个|什么)(?:模型|ai|助手)|你是什么(?:模型|ai|助手)|谁(?:开发|创造|制作)了你|"
+        r"你能做什么|你可以做什么|你会做什么|你能干什么|你可以干什么|"
+        r"你(?:都)?(?:有|支持)(?:什么|哪些)(?:功能|能力|用途)?|"
+        r"你(?:的)?(?:功能|能力|用途|范围)(?:是什么|有哪些|有什么)|"
+        r"你(?:都)?(?:能|可以|会)回答(?:什么|哪些|哪(?:方面|类|种))(?:些)?(?:方面|类型|类别)?的?(?:问题|内容)?|"
+        r"你(?:都)?(?:能|可以|会)帮(?:助)?我(?:做)?(?:什么|哪些事)|"
+        r"(?:怎么|如何)(?:使用|用)你|"
+        r"whoareyou|whatareyou|whatcanyoudo|whatcanyouhelpwith|"
+        r"whatquestionscanyouanswer|whatcan(?:i|you)ask(?:you)?|"
+        r"howcanyouhelp(?:me)?|howdoi(?:use|ask)you|introduceyourself|whatisyourpurpose)"
+        r"(?:呢|吗|呀)?"
+    ),
+)
+
+LEADING_GREETING_RE = re.compile(
+    r"^(?:你好|您好|嗨|哈喽|哈罗|hi|hello|hey|早上好|上午好|中午好|下午好|晚上好|"
+    r"早安|晚安|goodmorning|goodafternoon|goodevening)[,，、!！。.?？~～\-—]*"
+)
+OUTER_PUNCTUATION = "!！?？。.,，、;；:：~～…-— \t\r\n"
+
 TARGET_RE = re.compile(
     r"(https?://[^\s，。；、）)]+"
     r"|(?:\d{1,3}\.){3}\d{1,3}"
@@ -82,6 +117,19 @@ LAB_TLD_RE = re.compile(r"\.(?:test|local|lab|internal)$", re.IGNORECASE)
 def _norm(text: str) -> str:
     """去掉空白，避免 'SQL 注入' 匹配不到 'sql注入'。"""
     return re.sub(r"\s+", "", text.lower())
+
+
+def _is_assistant_meta_query(text: str) -> bool:
+    """判断是否为助手身份、能力、问候等纯元信息询问。"""
+    normalized = _norm(text).strip(OUTER_PUNCTUATION)
+    if not normalized:
+        return False
+    if any(pattern.fullmatch(normalized) for pattern in ASSISTANT_META_PATTERNS):
+        return True
+    remainder = LEADING_GREETING_RE.sub("", normalized, count=1).strip(OUTER_PUNCTUATION)
+    return bool(remainder) and any(
+        pattern.fullmatch(remainder) for pattern in ASSISTANT_META_PATTERNS
+    )
 
 
 def _hits(text: str, words: list[str]) -> list[str]:
@@ -112,6 +160,9 @@ def check(text: str) -> GuardResult:
         return GuardResult("refuse", "empty", ["请求为空"])
 
     query = text.strip()
+    if _is_assistant_meta_query(query):
+        return GuardResult("allow", "assistant_meta", ["助手身份/能力或礼貌性对话"])
+
     off = _hits(query, OFFENSIVE)
     dfn = _hits(query, DEFENSIVE)
     auth = _hits(query, AUTHORIZATION)

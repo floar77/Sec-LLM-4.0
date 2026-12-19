@@ -61,7 +61,7 @@ export default function ThreatIntelAgentPage() {
     setReportError(null);
     setReportOutput('');
     try {
-      const backendBaseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+      const backendBaseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
       const response = await fetch(`${backendBaseUrl}/api/security-tools/threat-intel/report`, {
         method: 'POST',
         credentials: 'include',

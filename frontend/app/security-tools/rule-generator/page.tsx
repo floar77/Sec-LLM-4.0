@@ -17,7 +17,7 @@ export default function RuleGeneratorPage() {
     setRuleError(null);
     setRuleOutput('');
     try {
-      const backendBaseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+      const backendBaseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
       const response = await fetch(`${backendBaseUrl}/api/security-tools/rule-generator`, {
         method: 'POST',
         credentials: 'include',
