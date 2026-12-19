@@ -27,7 +27,7 @@
 
 **Sec-LLM 4.0** 是一个面向网络安全的 **AI Agent 平台**——不是聊天机器人，而是能够**自主调用工具、编排多 Agent 协作、执行实际安全测试并生成可验证 PoC**的智能体系统。
 
-基于 LangGraph 构建 Agent 状态图，集成 Playwright 浏览器自动化、Docker 沙箱命令执行、威胁情报富化、代码审计等 **10 个 Agent 工具**，支持 **local (Ollama) / cloud (DeepSeek) 双引擎实时切换**。
+基于 LangGraph 构建 Agent 状态图，集成 Playwright 浏览器自动化、Docker 沙箱命令执行、威胁情报富化、代码审计等 **19 个 Agent 工具**，支持 **local (Ollama) / cloud (DeepSeek) 双引擎实时切换**。
 
 > 从 v3.1 聊天机器人/RAG 平台全面升级。新增 Agent 引擎、多 Agent 编排、工具注册表、CLI/TUI、Agent Web 控制台。
 
@@ -41,7 +41,7 @@
 - **Multi-Agent 协作**：ReconAgent → ExploitAgent → ReportAgent，通过 Blackboard 共享发现
 - **会话持久化**：Agent 会话自动写入 MySQL，支持异步非阻塞
 
-### 18 个 Agent 工具
+### 19 个 Agent 工具
 
 | 工具 | 类别 | 功能 |
 |------|------|------|
@@ -54,6 +54,7 @@
 | `sqli_probe` | 漏洞利用 | SQL 注入：**报错特征 + 布尔差异双信号一致**才判定，支持 GET 与 urlencoded POST |
 | `lfi_probe` | 漏洞利用 | 路径穿越/任意文件读取：命中文件特征且基线不含才判定 |
 | `ssrf_probe` | 漏洞利用 | SSRF：错误回显型，两个不同内网目标都命中才判定（带外回连未覆盖，输出显式标注） |
+| `cmdi_probe` | 漏洞利用 | OS 命令注入/RCE：时间盲注（`sleep` 延迟）+ 回显标记双信号检测 |
 | `browser_screenshot` | 侦察 | 网页截图 |
 | `shell_exec` | 侦察 | Docker 沙箱执行 nmap、sqlmap、nuclei 等工具（argv 直传，无 shell） |
 | `read_source` | 侦察 | 在 `AGENT_CODE_AUDIT_ROOT` 内读取源码，供代码审计使用 |
@@ -78,7 +79,7 @@
 
 | 界面 | 说明 |
 |------|------|
-| **Web 控制台** | Next.js Agent 面板：任务提交 + 实时日志流 + 报告查看 |
+| **Web 控制台** | Next.js「暗黑科技仪表盘」指挥中心界面：顶部导航 + 满屏仪表盘（状态带/威胁趋势/攻击分布/来源 TOP/告警/安全评分）+ Agent 面板 + 团队协作 + CTF 工具箱 |
 | **CLI** | 6 条命令：`scan` `audit` `stream` `status` `report` `intel` |
 | **TUI** | Textual 终端界面：实时 Agent 监控 + 状态面板 |
 | **REST API** | 6 个 Agent 端点 + SSE 实时日志流 |

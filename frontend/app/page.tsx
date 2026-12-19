@@ -179,7 +179,7 @@ export default function Dashboard() {
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[1fr_320px]">
           <div className="grid min-h-0 grid-rows-[1.35fr_1fr] gap-3">
             <Panel title="威胁趋势" sub="24H">
-              <div className="min-h-0 flex-1">
+              <div className="h-64 w-full md:h-72">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={chartData} margin={{ top: 6, right: 8, left: -18, bottom: 0 }}>
                     <defs>
