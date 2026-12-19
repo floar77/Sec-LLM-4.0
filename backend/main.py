@@ -426,6 +426,10 @@ app.add_middleware(SecurityHeadersMiddleware)
 from api.agent import router as agent_router
 app.include_router(agent_router)
 
+# --- Team collaboration routes ---
+from api.teams import router as teams_router
+app.include_router(teams_router)
+
 # --- Import tools to auto-register with the tool registry ---
 import tools.phishing      # noqa: E402
 import tools.code_audit    # noqa: E402
