@@ -14,6 +14,7 @@ import {
   ScrollText,
   Shield,
   Terminal,
+  Users,
   Wrench,
   X,
 } from 'lucide-react';
@@ -36,6 +37,7 @@ const NAV_ITEMS = [
   { href: '/threat-intel-agent', label: '威胁情报', icon: Radar },
   { href: '/security-tools', label: '安全工具', icon: Wrench },
   { href: '/toolbox', label: 'CTF 工具箱', icon: Terminal },
+  { href: '/team', label: '团队协作', icon: Users },
 ];
 
 function readStoredUser(): ShellUser | null {
