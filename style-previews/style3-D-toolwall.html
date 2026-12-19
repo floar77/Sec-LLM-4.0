@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暗黑科技仪表盘 · 布局D 工具墙</title>
+<style>
+:root{--bg:#080d14;--panel:#0e1622;--line:#1d2b3d;--blue:#38bdf8;--cyan:#22d3ee;--txt:#e5edf7;--mut:#7e91a8;--ok:#34d399;--warn:#fbbf24;--red:#f87171}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:"Segoe UI","Microsoft YaHei",sans-serif;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.brand{font-weight:700;font-size:16px}.brand em{color:var(--cyan);font-style:normal}
+.search{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(--mut);width:300px;font-size:13px}
+.hero{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(100deg,#0f2438,#0e1622);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px}
+.hero b{font-size:18px}
+.hero span{color:var(--mut);font-size:13px}
+.btn{background:var(--cyan);color:#04121c;font-weight:700;border:none;border-radius:8px;padding:9px 16px;font-size:13px;cursor:default;box-shadow:0 0 16px rgba(34,211,238,.25)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;position:relative;overflow:hidden;min-height:150px}
+.card:hover{border-color:var(--cyan)}
+.card::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.ico{width:38px;height:38px;border-radius:9px;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.3);display:flex;align-items:center;justify-content:center;margin-bottom:12px;font-size:18px}
+.card b{display:block;font-size:14px;margin-bottom:6px}
+.card p{font-size:12px;color:var(--mut);line-height:1.6}
+.tag{position:absolute;right:12px;top:14px;font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+</style></head><body>
+<div class="top"><span class="brand">安网智鉴 <em>SEC-LLM</em></span><div class="search">🔍 搜索工具、目标、日志…</div></div>
+<div class="hero">
+  <div><b>快速发起一次安全扫描</b><br><span>输入目标即可自动规划、执行并生成报告</span></div>
+  <div style="display:flex;gap:10px"><input class="search" style="width:260px" placeholder="https:// 或 IP"><span class="btn">开始扫描</span></div>
+</div>
+<div class="grid">
+  <div class="card"><span class="ico">🛡️</span><b>Agent 控制台</b><p>多智能体编排：侦察 → 利用 → 报告，实时日志流。</p><span class="tag">核心</span></div>
+  <div class="card"><span class="ico">💬</span><b>智能聊天</b><p>RAG 增强的网络安全问答，支持本地/云端模型。</p><span class="tag">AI</span></div>
+  <div class="card"><span class="ico">📜</span><b>日志分析</b><p>上传日志，自动识别攻击类型与威胁等级。</p><span class="tag">分析</span></div>
+  <div class="card"><span class="ico">📊</span><b>报告生成</b><p>扫描结果一键生成中文安全报告。</p><span class="tag">输出</span></div>
+  <div class="card"><span class="ico">🌐</span><b>威胁情报</b><p>IOC 自动富化，多源情报交叉研判。</p><span class="tag">情报</span></div>
+  <div class="card"><span class="ico">🧰</span><b>安全工具</b><p>钓鱼鉴定、代码审计、规则生成、报告解析。</p><span class="tag">工具</span></div>
+  <div class="card"><span class="ico">⚔️</span><b>CTF 工具箱</b><p>编解码、哈希、payload 速查，纯本地。</p><span class="tag">CTF</span></div>
+  <div class="card"><span class="ico">👥</span><b>团队协作</b><p>团队、成员、项目空间，三级权限共享。</p><span class="tag">协作</span></div>
+</div>
+</body></html>

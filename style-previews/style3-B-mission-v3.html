@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暗黑科技仪表盘 · 指挥中心 · v3 满屏版</title>
+<style>
+:root{--bg:#050a12;--panel:rgba(15,23,35,.72);--line:rgba(56,130,190,.18);--cyan:#38d8ff;--blue:#2f7dff;--txt:#e8f1fa;--mut:#7f93aa;--ok:#34d399;--warn:#fbbf24;--red:#ff5f6d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--txt);height:100vh;overflow:hidden;padding:14px 16px 44px;
+  background:radial-gradient(1100px 560px at 50% -12%,rgba(47,125,255,.18),transparent 62%),radial-gradient(900px 460px at 100% 105%,rgba(56,216,255,.1),transparent 55%),var(--bg)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;
+  background-image:linear-gradient(rgba(56,216,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(56,216,255,.05) 1px,transparent 1px);background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 82%)}
+.shell{height:100%;max-width:1500px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.top{flex:0 0 auto;display:flex;align-items:center;gap:18px;padding:10px 16px;border-radius:13px;
+  background:linear-gradient(180deg,rgba(18,27,40,.92),rgba(11,17,27,.88));border:1px solid var(--line);backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:11px}
+.mark{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px;
+  background:linear-gradient(135deg,rgba(56,216,255,.2),rgba(47,125,255,.2));border:1px solid rgba(56,216,255,.35);box-shadow:0 0 16px rgba(56,216,255,.2)}
+.brand b{font-size:15px}.brand b em{color:var(--cyan);font-style:normal}
+.brand small{display:block;font-size:9px;color:var(--mut);letter-spacing:2px}
+nav{display:flex;gap:2px;margin-right:auto}
+nav a{position:relative;padding:8px 12px;border-radius:8px;font-size:13px;color:var(--mut);text-decoration:none}
+nav a:hover{color:var(--txt);background:rgba(56,216,255,.07)}
+nav a.on{color:var(--txt);background:rgba(56,216,255,.1)}
+nav a.on::after{content:"";position:absolute;left:11px;right:11px;bottom:3px;height:2px;border-radius:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.bell{position:relative;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(8,14,22,.6);border:1px solid var(--line);font-size:14px}
+.bell::after{content:"";position:absolute;top:8px;right:9px;width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 7px var(--red)}
+.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#04121c;background:linear-gradient(135deg,var(--cyan),var(--blue))}
+.strip{flex:0 0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.stat{position:relative;overflow:hidden;border-radius:13px;padding:13px 16px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--cyan),var(--blue));box-shadow:0 0 10px rgba(56,216,255,.5)}
+.stat small{color:var(--mut);font-size:12px}
+.stat b{display:inline-block;font-size:26px;margin:4px 0 1px}
+.stat .delta{font-size:11px;color:var(--mut);margin-left:8px}
+.main{flex:1 1 auto;display:grid;grid-template-columns:1fr 330px;gap:12px;min-height:0}
+.left{display:grid;grid-template-rows:1.35fr 1fr;gap:12px;min-height:0}
+.right{display:grid;grid-template-rows:auto 1fr;gap:12px;min-height:0}
+.panel{position:relative;overflow:hidden;border-radius:13px;padding:15px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(8px);display:flex;flex-direction:column}
+.panel h2{font-size:13px;letter-spacing:.4px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.panel h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.panel h2 .sub{margin-left:auto;font-size:11px;color:var(--mut);font-weight:400}
+.chart{flex:1;display:flex;gap:8px;align-items:flex-end;min-height:0}
+.chart div{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(180deg,rgba(56,216,255,.9),rgba(47,125,255,.12))}
+.chart div:hover{filter:brightness(1.25)}
+.bot{display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:0}
+.donut{width:110px;height:110px;border-radius:50%;flex:0 0 auto;
+  background:conic-gradient(var(--cyan) 0 42%,var(--red) 42% 70%,var(--warn) 70% 88%,#2a3a4e 88% 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent 62%,#000 63%);mask:radial-gradient(farthest-side,transparent 62%,#000 63%)}
+.leg{display:flex;flex-direction:column;gap:7px;font-size:11px;color:var(--mut)}
+.leg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;font-style:normal}
+.row{display:flex;align-items:center;gap:14px;min-height:0}
+.toplist{flex:1;display:flex;flex-direction:column;gap:8px;justify-content:center;min-height:0}
+.bar-line{display:flex;align-items:center;gap:10px;font-size:11px;color:var(--mut)}
+.bar-line .track{flex:1;height:6px;border-radius:4px;background:rgba(42,58,78,.6);overflow:hidden}
+.bar-line .fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+table{width:100%;border-collapse:collapse;font-size:12px;flex:1;min-height:0}
+td,th{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(56,130,190,.14);color:var(--mut)}
+th{color:var(--txt);font-weight:600;font-size:11px}
+.pill{color:var(--red);background:rgba(255,95,109,.1);border:1px solid rgba(255,95,109,.3);border-radius:6px;padding:1px 8px;font-size:10px}
+.feed{display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.evt{border-left:2px solid var(--cyan);background:rgba(8,14,22,.55);padding:9px 11px;border-radius:0 8px 8px 0;font-size:11px;color:var(--mut);line-height:1.5}
+.evt b{color:var(--txt)}
+.gauge{display:flex;align-items:center;gap:16px;height:100%}
+.ring{width:96px;height:96px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;position:relative;
+  background:conic-gradient(var(--warn) 0 82%,#2a3a4e 82% 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent 66%,#000 67%);mask:radial-gradient(farthest-side,transparent 66%,#000 67%)}
+.ring b{position:absolute;font-size:22px;color:var(--warn)}
+.score-rows{flex:1;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.score-rows .bar-line .fill{background:linear-gradient(90deg,var(--warn),var(--red))}
+.tasks{flex:1;display:flex;flex-direction:column;gap:7px;justify-content:center;overflow:hidden}
+.task{display:flex;justify-content:space-between;background:rgba(8,14,22,.55);border:1px solid rgba(56,130,190,.14);border-radius:8px;padding:8px 11px;font-size:11px;color:var(--mut)}
+.task i{font-style:normal;color:var(--ok)}.task i.run{color:var(--cyan)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:7px 24px;font-size:11px;color:var(--mut);display:flex;gap:18px;justify-content:center;background:rgba(6,11,19,.7);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+.bar b{color:var(--ok)}
+</style></head><body>
+<div class="shell">
+  <div class="top">
+    <div class="brand"><div class="mark">🛡️</div><div><b>安网智鉴 <em>SEC-LLM</em></b><small>AI 网络安全协作平台</small></div></div>
+    <nav><a class="on" href="#">仪表盘</a><a href="#">Agent</a><a href="#">聊天</a><a href="#">日志</a><a href="#">报告</a><a href="#">情报</a><a href="#">工具</a><a href="#">CTF</a><a href="#">协作</a></nav>
+    <div class="bell">🔔</div><div class="avatar">A</div>
+  </div>
+
+  <div class="strip">
+    <div class="stat"><small>风险评分</small><b>82</b><span class="delta">/ 100 中危</span></div>
+    <div class="stat"><small>活跃威胁</small><b style="color:var(--red)">7</b><span class="delta">+2 今日</span></div>
+    <div class="stat"><small>在线用户</small><b style="color:var(--ok)">12</b><span class="delta">团队在线</span></div>
+    <div class="stat"><small>系统负载</small><b>63%</b><span class="delta">cpu / mem</span></div>
+    <div class="stat"><small>今日事件</small><b style="color:var(--warn)">31</b><span class="delta">环比 +6%</span></div>
+  </div>
+
+  <div class="main">
+    <div class="left">
+      <div class="panel"><h2>威胁趋势 · 24H <span class="sub">峰值 14:00 · 88 次</span></h2>
+        <div class="chart"><div style="height:30%"></div><div style="height:55%"></div><div style="height:40%"></div><div style="height:75%"></div><div style="height:62%"></div><div style="height:88%"></div><div style="height:50%"></div><div style="height:70%"></div><div style="height:58%"></div><div style="height:66%"></div></div>
+      </div>
+      <div class="bot">
+        <div class="panel"><h2>攻击类型分布</h2><div class="row"><div class="donut"></div>
+          <div class="leg"><span><i style="background:var(--cyan)"></i>SQL 注入 42%</span><span><i style="background:var(--red)"></i>命令执行 28%</span><span><i style="background:var(--warn)"></i>目录穿越 18%</span><span><i style="background:#2a3a4e"></i>其它 12%</span></div></div>
+        </div>
+        <div class="panel"><h2>来源 TOP</h2><div class="toplist">
+          <div class="bar-line"><span>10.0.0.7</span><div class="track"><div class="fill" style="width:86%"></div></div><span>86</span></div>
+          <div class="bar-line"><span>10.0.0.9</span><div class="track"><div class="fill" style="width:64%"></div></div><span>64</span></div>
+          <div class="bar-line"><span>10.0.0.3</span><div class="track"><div class="fill" style="width:48%"></div></div><span>48</span></div>
+          <div class="bar-line"><span>10.0.0.12</span><div class="track"><div class="fill" style="width:31%"></div></div><span>31</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="panel"><h2>最近告警</h2>
+        <table><tr><th>时间</th><th>类型</th><th>状态</th></tr>
+        <tr><td>12:04</td><td>SQL 注入</td><td><span class="pill">未处理</span></td></tr>
+        <tr><td>12:01</td><td>命令执行</td><td><span class="pill">未处理</span></td></tr>
+        <tr><td>11:58</td><td>目录穿越</td><td>已处理</td></tr>
+        <tr><td>11:42</td><td>SSRF</td><td>已处理</td></tr></table>
+      </div>
+      <div class="panel"><h2>安全评分</h2>
+        <div class="gauge"><div class="ring"><b>82</b></div>
+          <div class="score-rows">
+            <div class="bar-line"><span>暴露面</span><div class="track"><div class="fill" style="width:74%"></div></div></div>
+            <div class="bar-line"><span>漏洞修复</span><div class="track"><div class="fill" style="width:55%"></div></div></div>
+            <div class="bar-line"><span>访问控制</span><div class="track"><div class="fill" style="width:82%"></div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="bar"><span>引擎 <b>● 正常</b></span><span>模型 · qwen2.5:7b</span><span>沙箱 · Docker 已就绪</span><span>SEC-LLM 4.0</span></div>
+</body></html>

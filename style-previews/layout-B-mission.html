@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>布局 B · 指挥中心大屏</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#101114;color:#9aa0a6;font-family:"Segoe UI","Microsoft YaHei",sans-serif;padding:14px}
+.b{background:#1b1d21;border:1px dashed #3a3e44;border-radius:8px;padding:12px;text-align:center;font-size:12px}
+.col{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:12px}
+.grow{flex:1}
+.h40{height:40px}.h70{height:70px}.h160{height:160px}.h260{height:260px}
+</style></head><body>
+<div class="col">
+  <div class="b h40">顶部命令栏：全局搜索 + 新建任务 + 状态灯</div>
+  <div class="b h70">全宽状态带：风险评分 / 活跃威胁 / 在线 / 负载 / 今日事件 横向排列</div>
+  <div class="row">
+    <div class="col grow">
+      <div class="b h260">主图表（2 倍宽）</div>
+      <div class="b h160">数据表格</div>
+    </div>
+    <div class="col" style="width:300px">
+      <div class="b h160">实时事件流</div>
+      <div class="b h160">最近任务</div>
+    </div>
+  </div>
+</div>
+</body></html>

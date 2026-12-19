@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>风格 2 · 赛博霓虹风</title>
+<style>
+  :root{--bg:#0a0716;--panel:rgba(25,18,48,.72);--line:rgba(140,100,255,.25);--cyan:#4df3ff;--mag:#ff4dd8;--txt:#e8e6ff;--mut:#9a8fc4}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:
+    radial-gradient(1000px 500px at 85% -10%,rgba(255,77,216,.16),transparent 60%),
+    radial-gradient(900px 500px at -10% 110%,rgba(77,243,255,.14),transparent 60%),
+    var(--bg);color:var(--txt);font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+  .app{display:flex;min-height:100vh}
+  aside{width:235px;padding:20px 14px;border-right:1px solid var(--line);background:rgba(14,10,28,.7);backdrop-filter:blur(10px)}
+  .logo{display:flex;align-items:center;gap:10px;padding:0 6px 20px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .logo .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--mag));box-shadow:0 0 18px rgba(77,243,255,.6)}
+  .logo b{font-size:16px}
+  .logo span{display:block;font-size:10px;color:var(--mut);letter-spacing:2px}
+  nav a{display:block;padding:11px 12px;margin:4px 0;color:var(--mut);text-decoration:none;border-radius:10px;border:1px solid transparent}
+  nav a.on{color:#fff;background:linear-gradient(90deg,rgba(77,243,255,.16),rgba(255,77,216,.16));border-color:var(--line);box-shadow:0 0 14px rgba(77,243,255,.18)}
+  main{flex:1;padding:28px}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}
+  header h1{font-size:24px;background:linear-gradient(90deg,var(--cyan),var(--mag));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .chip{border:1px solid var(--line);padding:6px 12px;border-radius:999px;font-size:12px;color:var(--cyan)}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .card{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:16px;backdrop-filter:blur(8px);position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:-1px;background:linear-gradient(120deg,rgba(77,243,255,.35),transparent 40%,rgba(255,77,216,.35));opacity:.25}
+  .card small{color:var(--mut);font-size:12px}
+  .card b{display:block;font-size:30px;margin:6px 0;color:#fff}
+  .card i{font-style:normal;font-size:11px;color:var(--cyan)}
+  .panel{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:18px;margin-bottom:22px}
+  .panel h2{font-size:14px;margin-bottom:14px;color:var(--cyan);letter-spacing:1px}
+  .bars{display:flex;gap:8px;align-items:flex-end;height:140px}
+  .bars div{flex:1;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--cyan),rgba(255,77,216,.35))}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td,th{padding:10px;text-align:left;border-bottom:1px solid rgba(140,100,255,.18);color:var(--mut)}
+  th{color:var(--cyan);font-weight:600}
+  .pill{color:var(--mag);border:1px solid rgba(255,77,216,.5);border-radius:999px;padding:2px 9px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="logo"><div class="mark"></div><div><b>安网智鉴</b><span>SEC-LLM</span></div></div>
+    <nav>
+      <a class="on" href="#">仪表盘</a><a href="#">Agent 控制台</a><a href="#">智能聊天</a><a href="#">日志分析</a>
+      <a href="#">报告生成</a><a href="#">威胁情报</a><a href="#">安全工具</a><a href="#">CTF 工具箱</a><a href="#">团队协作</a>
+    </nav>
+  </aside>
+  <main>
+    <header><h1>安全概览</h1><span class="chip">● 系统在线</span></header>
+    <div class="grid">
+      <div class="card"><small>风险评分</small><b>82</b><i>/ 100 中危</i></div>
+      <div class="card"><small>活跃威胁</small><b>7</b><i>+2 今日</i></div>
+      <div class="card"><small>在线用户</small><b>12</b><i>团队在线</i></div>
+      <div class="card"><small>系统负载</small><b>63%</b><i>cpu / mem</i></div>
+    </div>
+    <div class="panel"><h2>威胁趋势 · 24H</h2><div class="bars"><div style="height:30%"></div><div style="height:55%"></div><div style="height:40%"></div><div style="height:75%"></div><div style="height:62%"></div><div style="height:88%"></div><div style="height:50%"></div><div style="height:70%"></div></div></div>
+    <div class="panel"><h2>最近日志</h2>
+      <table>
+        <tr><th>时间</th><th>攻击类型</th><th>来源</th><th>状态</th></tr>
+        <tr><td>12:04:11</td><td>SQL 注入</td><td>10.0.0.7</td><td><span class="pill">未处理</span></td></tr>
+        <tr><td>12:01:52</td><td>命令执行</td><td>10.0.0.9</td><td><span class="pill">未处理</span></td></tr>
+        <tr><td>11:58:30</td><td>目录穿越</td><td>10.0.0.3</td><td>已处理</td></tr>
+      </table>
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>布局 C · 终端优先</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{background:#101114;color:#9aa0a6;font-family:"Segoe UI","Microsoft YaHei",sans-serif;padding:14px}
+.b{background:#1b1d21;border:1px dashed #3a3e44;border-radius:8px;padding:12px;text-align:center;font-size:12px}
+.col{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:12px}
+.grow{flex:1}
+.h40{height:40px}.h70{height:70px}.h300{height:300px}.h520{height:520px}
+</style></head><body>
+<div class="col">
+  <div class="b h40">顶部标签页：仪表盘 / Agent / 聊天 / 工具 / 协作（横向标签切换）</div>
+  <div class="row">
+    <div class="col grow">
+      <div class="b h520">主终端窗<br>命令输入 + 输出滚动（核心交互区）</div>
+      <div class="b h70">底部命令输入条：$ <span style="opacity:.4">输入指令…</span></div>
+    </div>
+    <div class="col" style="width:320px">
+      <div class="b h300">任务 / 会话列表</div>
+      <div class="b h300">日志流</div>
+    </div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暗黑科技仪表盘 · 布局D 工具墙 · 精修版</title>
+<style>
+:root{--bg:#060b13;--panel:rgba(16,24,36,.72);--line:rgba(56,130,190,.18);--cyan:#38d8ff;--blue:#2f7dff;--txt:#e8f1fa;--mut:#7f93aa;--ok:#34d399;--warn:#fbbf24;--red:#ff5f6d}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--txt);min-height:100vh;
+  background:
+    radial-gradient(900px 480px at 12% -8%, rgba(47,125,255,.16), transparent 60%),
+    radial-gradient(900px 480px at 88% 8%, rgba(56,216,255,.12), transparent 60%),
+    radial-gradient(700px 500px at 50% 115%, rgba(47,125,255,.10), transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:linear-gradient(rgba(56,216,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(56,216,255,.06) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 0%,#000 30%,transparent 78%);
+}
+.shell{max-width:1180px;margin:0 auto;padding:26px 30px 30px}
+.top{display:flex;align-items:center;gap:18px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.mark{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(135deg,rgba(56,216,255,.2),rgba(47,125,255,.2));
+  border:1px solid rgba(56,216,255,.35);box-shadow:0 0 22px rgba(56,216,255,.25)}
+.brand b{font-size:17px;letter-spacing:.5px}
+.brand b em{color:var(--cyan);font-style:normal}
+.brand small{display:block;font-size:10px;color:var(--mut);letter-spacing:3px}
+.search{display:flex;align-items:center;gap:9px;width:340px;padding:10px 15px;border-radius:12px;color:var(--mut);font-size:13px;
+  background:rgba(8,14,22,.6);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.search kbd{margin-left:auto;font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+.bell{position:relative;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(8,14,22,.6);border:1px solid var(--line);font-size:16px}
+.bell::after{content:"";position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
+.avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#04121c;
+  background:linear-gradient(135deg,var(--cyan),var(--blue))}
+.hero{position:relative;overflow:hidden;border-radius:18px;padding:26px 28px;margin-bottom:24px;
+  border:1px solid var(--line);background:linear-gradient(105deg,rgba(47,125,255,.16),rgba(16,24,36,.6) 45%,rgba(56,216,255,.12));
+  backdrop-filter:blur(10px)}
+.hero::before{content:"";position:absolute;inset:0;border-radius:18px;padding:1px;
+  background:linear-gradient(120deg,rgba(56,216,255,.55),transparent 40%,rgba(47,125,255,.45));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.hero .row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.hero .txt{margin-right:auto}
+.hero .txt b{font-size:20px;letter-spacing:.3px}
+.hero .txt p{font-size:13px;color:var(--mut);margin-top:6px}
+.hero input{width:300px;padding:11px 15px;border-radius:11px;background:rgba(6,11,19,.7);border:1px solid var(--line);color:var(--txt);font-size:13px}
+.scan{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:11px;border:none;cursor:pointer;font-weight:700;font-size:13px;color:#04121c;
+  background:linear-gradient(135deg,var(--cyan),var(--blue));box-shadow:0 6px 24px rgba(56,216,255,.35)}
+.hero .meta{display:flex;gap:22px;margin-top:18px;font-size:12px;color:var(--mut)}
+.hero .meta b{color:var(--txt);font-size:15px;margin-right:5px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{position:relative;overflow:hidden;border-radius:16px;padding:20px;min-height:168px;cursor:default;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  background:linear-gradient(180deg,rgba(18,27,40,.85),rgba(12,18,28,.85));border:1px solid var(--line);backdrop-filter:blur(8px)}
+.card:hover{transform:translateY(-4px);border-color:rgba(56,216,255,.45);box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 1px rgba(56,216,255,.12),0 0 26px rgba(56,216,255,.12)}
+.card .glow{position:absolute;top:-40px;right:-40px;width:130px;height:130px;border-radius:50%;filter:blur(30px);opacity:.18;transition:opacity .18s}
+.card:hover .glow{opacity:.34}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:21px;margin-bottom:14px;
+  background:linear-gradient(135deg,rgba(56,216,255,.16),rgba(47,125,255,.16));border:1px solid rgba(56,216,255,.28)}
+.card b{display:flex;align-items:center;gap:8px;font-size:15px;letter-spacing:.3px}
+.card p{font-size:12px;color:var(--mut);line-height:1.7;margin:8px 0 14px}
+.card .foot{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--mut)}
+.card .foot .go{color:var(--cyan);opacity:0;transform:translateX(-4px);transition:.18s}
+.card:hover .foot .go{opacity:1;transform:none}
+.pill{font-size:10px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:9px 24px;font-size:11px;color:var(--mut);display:flex;gap:18px;justify-content:center;
+  background:rgba(6,11,19,.7);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+.bar b{color:var(--ok)}
+</style></head><body>
+<div class="shell">
+  <div class="top">
+    <div class="brand"><div class="mark">🛡️</div><div><b>安网智鉴 <em>SEC-LLM</em></b><small>AI 网络安全协作平台</small></div></div>
+    <div class="search">🔍 搜索目标、工具、日志… <kbd>⌘K</kbd></div>
+    <div class="bell">🔔</div>
+    <div class="avatar">A</div>
+  </div>
+
+  <div class="hero">
+    <div class="row">
+      <div class="txt"><b>快速发起一次安全扫描</b><p>输入目标 URL 或 IP，Agent 自动完成侦察、利用与报告</p></div>
+      <input placeholder="https://example.com 或 IP">
+      <span class="scan">⚡ 开始扫描</span>
+    </div>
+    <div class="meta">
+      <span><b style="color:var(--warn)">82</b> 风险评分</span>
+      <span><b style="color:var(--red)">7</b> 活跃威胁</span>
+      <span><b>12</b> 在线用户</span>
+      <span><b style="color:var(--cyan)">31</b> 今日事件</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="glow" style="background:var(--cyan)"></div><div class="ico">🛡️</div><b>Agent 控制台</b><p>多智能体编排：侦察 → 利用 → 报告，实时日志流与证据链。</p><div class="foot"><span class="pill">核心</span><span class="go">进入 →</span></div></div>
+    <div class="card"><div class="glow" style="background:var(--blue)"></div><div class="ico">💬</div><b>智能聊天</b><p>RAG 增强的安全问答，支持本地 Ollama 与云端模型切换。</p><div class="foot"><span class="pill">AI</span><span class="go">进入 →</span></div></div>
+    <div class="card"><div class="glow" style="background:var(--cyan)"></div><div class="ico">📜</div><b>日志分析</b><p>上传日志，自动识别攻击类型、来源与威胁等级。</p><div class="foot"><span class="pill">分析</span><span class="go">进入 →</span></div></div>
+    <div class="card"><div class="glow" style="background:var(--blue)"></div><div class="ico">📊</div><b>报告生成</b><p>扫描结果一键生成结构化中文安全报告。</p><div class="foot"><span class="pill">输出</span><span class="go">进入 →</span></div></div>
+    <div class="card"><div class="glow" style="background:var(--cyan)"></div><div class="ico">🌐</div><b>威胁情报</b><p>IOC 自动富化，多源情报交叉研判与置信评分。</p><div class="foot"><span class="pill">情报</span><span class="go">进入 →</span></div></div>
+    <div class="card"><div class="glow" style="background:var(--blue)"></div><div class="ico">🧰</div><b>安全工具</b><p>钓鱼鉴定、代码审计、规则生成、报告解析四件套。</p><div class="foot"><span class="pill">工具</span><span class="go">进入 →</span></div></div>
+    <div class="card"><div class="glow" style="background:var(--cyan)"></div><div class="ico">⚔️</div><b>CTF 工具箱</b><p>编解码、哈希、payload 速查，纯浏览器本地计算。</p><div class="foot"><span class="pill">CTF</span><span class="go">进入 →</span></div></div>
+    <div class="card"><div class="glow" style="background:var(--blue)"></div><div class="ico">👥</div><b>团队协作</b><p>团队、成员、项目空间，三级权限共享安全任务。</p><div class="foot"><span class="pill">协作</span><span class="go">进入 →</span></div></div>
+  </div>
+</div>
+<div class="bar"><span>引擎 <b>● 正常</b></span><span>模型 · qwen2.5:7b</span><span>沙箱 · Docker 已就绪</span><span>SEC-LLM 4.0</span></div>
+</body></html>

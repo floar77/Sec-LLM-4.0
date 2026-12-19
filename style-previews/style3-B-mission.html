@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>暗黑科技仪表盘 · 布局B 指挥中心</title>
+<style>
+:root{--bg:#080d14;--panel:#0e1622;--line:#1d2b3d;--blue:#38bdf8;--cyan:#22d3ee;--txt:#e5edf7;--mut:#7e91a8;--ok:#34d399;--warn:#fbbf24;--red:#f87171}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:"Segoe UI","Microsoft YaHei",sans-serif;padding:18px}
+.top{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.brand{font-weight:700}.brand em{color:var(--cyan);font-style:normal}
+.search{background:#0a1220;border:1px solid var(--line);border-radius:8px;padding:8px 14px;color:var(--mut);width:320px;font-size:13px}
+.right{display:flex;gap:16px;align-items:center;font-size:12px;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:5px;box-shadow:0 0 8px var(--ok)}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--cyan)}
+.stat small{color:var(--mut);font-size:12px}
+.stat b{display:block;font-size:26px;margin:5px 0 2px}
+.stat i{font-style:normal;font-size:11px;color:var(--mut)}
+.wrap{display:grid;grid-template-columns:1fr 320px;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel h2{font-size:14px;margin-bottom:14px}
+.chart{display:flex;gap:8px;align-items:flex-end;height:200px;margin-bottom:14px}
+.chart div{flex:1;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--cyan),rgba(34,211,238,.12))}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);color:var(--mut)}
+th{color:var(--txt);font-weight:600}
+.pill{color:var(--red);background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);border-radius:6px;padding:2px 9px;font-size:11px}
+.feed{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.evt{border-left:2px solid var(--cyan);background:#0a1220;padding:9px 12px;border-radius:0 8px 8px 0;font-size:12px;color:var(--mut)}
+.evt b{color:var(--txt)}
+.task{display:flex;justify-content:space-between;background:#0a1220;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:12px;color:var(--mut)}
+.task i{font-style:normal;color:var(--ok)}
+</style></head><body>
+<div class="top">
+  <span class="brand">安网智鉴 <em>SEC-LLM</em></span>
+  <div class="search">🔍 搜索目标、工单、日志…</div>
+  <div class="right"><span><span class="dot"></span>系统正常</span><span>admin</span></div>
+</div>
+<div class="strip">
+  <div class="stat"><small>风险评分</small><b>82</b><i>/ 100 中危</i></div>
+  <div class="stat"><small>活跃威胁</small><b style="color:var(--red)">7</b><i>+2 今日</i></div>
+  <div class="stat"><small>在线用户</small><b style="color:var(--ok)">12</b><i>团队在线</i></div>
+  <div class="stat"><small>系统负载</small><b>63%</b><i>cpu / mem</i></div>
+  <div class="stat"><small>今日事件</small><b style="color:var(--warn)">31</b><i>环比 +6%</i></div>
+</div>
+<div class="wrap">
+  <div>
+    <div class="panel"><h2>威胁趋势 · 24H</h2>
+      <div class="chart"><div style="height:30%"></div><div style="height:55%"></div><div style="height:40%"></div><div style="height:75%"></div><div style="height:62%"></div><div style="height:88%"></div><div style="height:50%"></div><div style="height:70%"></div></div>
+      <table><tr><th>时间</th><th>攻击类型</th><th>来源</th><th>状态</th></tr>
+      <tr><td>12:04:11</td><td>SQL 注入</td><td>10.0.0.7</td><td><span class="pill">未处理</span></td></tr>
+      <tr><td>12:01:52</td><td>命令执行</td><td>10.0.0.9</td><td><span class="pill">未处理</span></td></tr>
+      <tr><td>11:58:30</td><td>目录穿越</td><td>10.0.0.3</td><td>已处理</td></tr></table>
+    </div>
+  </div>
+  <div>
+    <div class="panel"><h2>实时事件流</h2>
+      <div class="feed"><div class="evt"><b>告警</b> · 检测到 SQL 注入尝试<br>10.0.0.7 → /search</div>
+      <div class="evt"><b>告警</b> · 命令执行特征命中<br>10.0.0.9 → /exec</div>
+      <div class="evt"><b>信息</b> · 端口扫描已完成<br>目标 10.0.0.3</div></div>
+    </div>
+    <div class="panel"><h2>最近任务</h2>
+      <div class="task"><span>web_scan · 10.0.0.7</span><i>完成</i></div>
+      <div class="task"><span>code_audit · repo</span><i>完成</i></div>
+      <div class="task"><span>threat_intel · 1.2.3.4</span><i>运行中</i></div>
+    </div>
+  </div>
+</div>
+</body></html>
