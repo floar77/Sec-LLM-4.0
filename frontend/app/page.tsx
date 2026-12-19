@@ -1,5 +1,7 @@
 'use client';
 
+import { AppShell } from '@/components/AppShell';
+
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -670,117 +672,10 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="flex h-screen bg-slate-950 overflow-hidden">
-      {/* 左侧固定侧边栏 */}
-      <aside className="w-64 bg-slate-900 flex flex-col border-r border-slate-800">
-        {/* Logo */}
-        <div className="p-6 border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <Shield className="w-8 h-8 text-cyan-400" />
-            <div className="flex flex-col">
-              <span className="text-xl font-bold text-white leading-tight">安网智鉴</span>
-              <span className="text-xl font-bold text-white leading-tight">Sec-LLM</span>
-            </div>
-          </div>
-        </div>
-
-        {/* 导航菜单 */}
-        <nav className="flex-1 p-4 space-y-2">
-          <button
-            onClick={() => handleMenuClick('dashboard')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'dashboard'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Home className="w-5 h-5" />
-            <span className="font-medium">仪表盘</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('chat')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'chat'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <MessageSquare className="w-5 h-5" />
-            <span className="font-medium">AI智能回答</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('threat-intel')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'threat-intel'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Activity className="w-5 h-5" />
-            <span className="font-medium">威胁情报研判</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('analysis')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'analysis'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Eye className="w-5 h-5" />
-            <span className="font-medium">日志分析</span>
-          </button>
-
-          <button
-            onClick={() => handleMenuClick('reports')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'reports'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <FileText className="w-5 h-5" />
-            <span className="font-medium">报告生成</span>
-          </button>
-          <button
-            onClick={() => handleMenuClick('security-tools')}
-            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-              activeMenu === 'security-tools'
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-slate-800/50'
-            }`}
-          >
-            <Wrench className="w-5 h-5" />
-            <span className="font-medium">安全工具箱</span>
-          </button>
-        </nav>
-
-        {/* 系统状态 */}
-        <div className="p-4 border-t border-slate-800">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-            <span className="text-sm text-gray-400">系统安全</span>
-          </div>
-          <p className="text-xs text-gray-500">上次扫描: {lastScanLabel}</p>
-        </div>
-
-        {/* 登出按钮 */}
-        <div className="p-4 border-t border-slate-800">
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-gray-400 hover:text-white hover:bg-slate-800/50 transition-all"
-          >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">登出</span>
-          </button>
-        </div>
-      </aside>
+    <AppShell>
 
       {/* 主内容区域 */}
-      <main className="flex-1 flex flex-col overflow-hidden">
+      <div>
         {/* 顶部导航栏 */}
         <header className="h-16 bg-slate-900/50 backdrop-blur border-b border-white/5 flex items-center justify-between px-6 relative z-50">
           <h1 className="text-xl font-bold text-white">仪表盘</h1>
@@ -1418,7 +1313,7 @@ export default function Dashboard() {
             )}
           </div>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
