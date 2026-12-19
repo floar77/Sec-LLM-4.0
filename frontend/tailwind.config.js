@@ -9,21 +9,21 @@ module.exports = {
     extend: {
       colors: {
         ink: {
-          950: '#070b12',
-          900: '#0b111b',
-          850: '#0e1622',
-          800: '#111a28',
-          750: '#162234',
+          950: '#050a12',
+          900: '#0e1622',
+          850: '#0a1420',
+          800: '#121a28',
+          750: '#182438',
           700: '#1b2737',
         },
         line: {
-          DEFAULT: '#1f2d40',
-          strong: '#2c3e56',
+          DEFAULT: '#16324a',
+          strong: '#20466b',
         },
         accent: {
-          DEFAULT: '#22d3ee',
-          strong: '#0ea5e9',
-          dim: '#67e8f9',
+          DEFAULT: '#38d8ff',
+          strong: '#2f7dff',
+          dim: '#7ee7ff',
         },
         ok: {
           DEFAULT: '#34d399',
@@ -34,11 +34,11 @@ module.exports = {
           dim: '#fcd34d',
         },
         danger: {
-          DEFAULT: '#f87171',
-          dim: '#fca5a5',
+          DEFAULT: '#ff5f6d',
+          dim: '#ff8a94',
         },
         severity: {
-          critical: '#f43f5e',
+          critical: '#ff5f6d',
           high: '#fb7185',
           medium: '#fbbf24',
           low: '#34d399',

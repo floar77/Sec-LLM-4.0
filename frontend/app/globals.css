@@ -4,13 +4,13 @@
 
 @layer base {
   :root {
-    --bg: #070b12;
-    --panel: #0b111b;
-    --panel-2: #111a28;
-    --border: #1f2d40;
+    --bg: #050a12;
+    --panel: #0e1622;
+    --panel-2: #121a28;
+    --border: #16324a;
     --text: #e5edf7;
-    --muted: #8ba0b8;
-    --accent: #22d3ee;
+    --muted: #7f93aa;
+    --accent: #38d8ff;
   }
 
   * {
@@ -27,11 +27,30 @@
   }
 
   body {
-    background-color: var(--bg);
+    background:
+      radial-gradient(1100px 560px at 50% -12%, rgba(47, 125, 255, 0.18), transparent 62%),
+      radial-gradient(900px 460px at 100% 105%, rgba(56, 216, 255, 0.10), transparent 55%),
+      var(--bg);
+    background-attachment: fixed;
     color: var(--text);
     font-family: theme('fontFamily.sans');
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.25;
+    background-image:
+      linear-gradient(rgba(56, 216, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 216, 255, 0.05) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 82%);
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 82%);
   }
 
   ::selection {
