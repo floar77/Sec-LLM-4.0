@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { MailWarning, Code2, ClipboardList, FileSearch, ArrowRight } from 'lucide-react';
+import { ArrowRight, ClipboardList, Code2, FileSearch, MailWarning } from 'lucide-react';
 import SecurityToolsShell from '@/components/SecurityToolsShell';
 
 const toolCards = [
@@ -40,24 +40,25 @@ export default function SecurityToolsHubPage() {
       subtitle="四个独立小应用：鉴定、审计、规则生成、报告解析"
       activeTool="hub"
     >
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
         {toolCards.map((item) => {
           const Icon = item.icon;
           return (
             <button
               key={item.path}
+              type="button"
               onClick={() => router.push(item.path)}
-              className="text-left bg-slate-900/50 border border-white/5 rounded-xl p-5 hover:border-cyan-500/30 transition-all"
+              className="group rounded-xl border border-line bg-ink-900 p-5 text-left transition-all hover:border-accent/40 hover:shadow-glow"
             >
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-3">
                 <div>
-                  <div className="flex items-center gap-2 text-white font-semibold">
-                    <Icon className="w-5 h-5 text-cyan-400" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+                    <Icon className="h-5 w-5 text-accent" />
                     {item.title}
                   </div>
-                  <p className="text-sm text-gray-400 mt-2">{item.desc}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-400">{item.desc}</p>
                 </div>
-                <ArrowRight className="w-4 h-4 text-gray-500" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-slate-600 transition-transform group-hover:translate-x-1 group-hover:text-accent" />
               </div>
             </button>
           );
