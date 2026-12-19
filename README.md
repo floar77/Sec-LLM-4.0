@@ -502,6 +502,12 @@ score = 100 - (12×Critical未处置 + 8×High未处置 + 3×Medium未处置 + 1
 - Docker 沙箱对网络扫描工具使用 bridge 网络，对离线代码扫描工具禁用网络；均限制内存/CPU、去掉全部 capability 并使用只读根文件系统
 - 生产环境的 web_scan/comprehensive 任务要求配置 `AGENT_ALLOWED_TARGETS`；浏览器和 HTTP 工具会执行会话范围、时间窗、重定向和子资源检查，并阻止常见 DNS 重绑定。应用层之外仍应使用网络策略限制浏览器与 Docker 沙箱的出站地址。
 
+### 扫描目标范围（公网 / 内网 / 本机）
+
+默认 `AGENT_ALLOW_PRIVATE_TARGETS=false`：Agent 只允许扫描公网目标（例如 CTF 平台的公网题目），浏览器与网络工具会拒绝回环地址、私网地址（10.x / 172.16-31.x / 192.168.x）和链路本地地址，避免误扫本机、内网或他人服务。
+
+如果需要扫描自建内网或本机靶场（如本机 DVWA、内网靶机），才把 `AGENT_ALLOW_PRIVATE_TARGETS=true`；生产环境还要在 `AGENT_ALLOWED_TARGETS` 中精确列出允许的目标（入口与工具层双重校验）。多人共享部署时应始终保持 `false`，只对自有靶场临时放行。
+
 ---
 
 <p align="center">
