@@ -406,7 +406,7 @@ export default function ReportGenerationPage() {
       {/* 主内容区域 */}
       <div>
         {/* 顶部标题栏 */}
-        <header className="h-16 bg-slate-900/50 backdrop-blur border-b border-white/5 flex items-center justify-between px-6">
+        <header className="h-16 bg-ink-900/50 backdrop-blur border-b border-line flex items-center justify-between px-6">
           <div>
             <h1 className="text-xl font-bold text-white">安全报告生成</h1>
             <p className="text-xs text-gray-400">Security Report Generation</p>
@@ -425,19 +425,19 @@ export default function ReportGenerationPage() {
                 <div className="flex gap-4 justify-center">
                   <button
                     onClick={() => router.push('/log-analysis')}
-                    className="px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg hover:bg-cyan-500/30 transition-all"
+                    className="px-4 py-2 bg-accent/10 text-accent border border-accent/30 rounded-lg hover:bg-cyan-500/30 transition-all"
                   >
                     前往日志分析
                   </button>
                   <button
                     onClick={() => router.push('/chat')}
-                    className="px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg hover:bg-cyan-500/30 transition-all"
+                    className="px-4 py-2 bg-accent/10 text-accent border border-accent/30 rounded-lg hover:bg-cyan-500/30 transition-all"
                   >
                     前往 AI 对话
                   </button>
                   <button
                     onClick={() => router.push('/threat-intel-agent')}
-                    className="px-4 py-2 bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded-lg hover:bg-cyan-500/30 transition-all"
+                    className="px-4 py-2 bg-accent/10 text-accent border border-accent/30 rounded-lg hover:bg-cyan-500/30 transition-all"
                   >
                     前往情报研判
                   </button>
@@ -449,7 +449,7 @@ export default function ReportGenerationPage() {
               {/* A4 纸比例的预览区域 */}
               <div
                 id="report-preview"
-                className="mx-auto bg-slate-800 border border-slate-700 rounded-lg shadow-2xl p-8 mb-24"
+                className="mx-auto bg-ink-800 border border-line rounded-lg shadow-2xl p-8 mb-24"
                 style={{
                   width: '210mm',
                   minHeight: '297mm',
@@ -459,9 +459,9 @@ export default function ReportGenerationPage() {
                 }}
               >
                 {/* 报告标题 */}
-                <div className="border-b border-slate-700 pb-4 mb-6">
+                <div className="border-b border-line pb-4 mb-6">
                   <div className="flex items-center gap-3 mb-2">
-                    <Shield className="w-8 h-8 text-cyan-400" />
+                    <Shield className="w-8 h-8 text-accent" />
                     <div className="flex flex-col">
                       <h1 className="text-3xl font-bold text-white leading-tight">安网智鉴</h1>
                       <h1 className="text-3xl font-bold text-white leading-tight">Sec-LLM 安全审计报告</h1>
@@ -483,7 +483,7 @@ export default function ReportGenerationPage() {
                 {logAnalysis && logAnalysis.analysisResult && (
                   <div className="mb-8">
                     <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
-                      <ShieldAlert className="w-6 h-6 text-cyan-400" />
+                      <ShieldAlert className="w-6 h-6 text-accent" />
                       威胁审计结论
                     </h2>
 
@@ -503,14 +503,14 @@ export default function ReportGenerationPage() {
                     </div>
 
                     {/* 摘要 */}
-                    <div className="bg-slate-900/50 rounded-lg p-4 mb-4">
-                      <h3 className="text-lg font-semibold text-cyan-400 mb-2">分析摘要</h3>
+                    <div className="bg-ink-900/50 rounded-lg p-4 mb-4">
+                      <h3 className="text-lg font-semibold text-accent mb-2">分析摘要</h3>
                       <p className="text-gray-300 leading-relaxed">{logAnalysis.analysisResult.summary}</p>
                     </div>
 
                     {/* 修复建议 */}
-                    <div className="bg-slate-900/50 rounded-lg p-4 mb-4">
-                      <h3 className="text-lg font-semibold text-cyan-400 mb-2">修复建议</h3>
+                    <div className="bg-ink-900/50 rounded-lg p-4 mb-4">
+                      <h3 className="text-lg font-semibold text-accent mb-2">修复建议</h3>
                       <p className="text-gray-300 leading-relaxed">{logAnalysis.analysisResult.advice}</p>
                     </div>
 
@@ -520,7 +520,7 @@ export default function ReportGenerationPage() {
                         <h3 className="text-lg font-semibold text-white mb-3">威胁详情</h3>
                         <div className="space-y-4">
                           {logAnalysis.analysisResult.details.map((detail, index) => (
-                            <div key={index} className="bg-slate-900/50 rounded-lg p-4 border border-slate-700">
+                            <div key={index} className="bg-ink-900/50 rounded-lg p-4 border border-line">
                               <div className="flex items-center gap-2 mb-2">
                                 <AlertTriangle className="w-5 h-5 text-yellow-400" />
                                 <span className="font-semibold text-white">威胁 {index + 1}</span>
@@ -532,12 +532,12 @@ export default function ReportGenerationPage() {
                                 </div>
                                 <div>
                                   <span className="text-gray-400">源 IP:</span>
-                                  <span className="text-cyan-400 ml-2 font-mono">{detail.source_ip}</span>
+                                  <span className="text-accent ml-2 font-mono">{detail.source_ip}</span>
                                 </div>
                               </div>
                               <div>
                                 <span className="text-gray-400 text-sm">Payload:</span>
-                                <pre className="mt-2 p-3 bg-slate-950 border border-slate-700 rounded text-xs text-gray-300 overflow-x-auto">
+                                <pre className="mt-2 p-3 bg-ink-950 border border-line rounded text-xs text-gray-300 overflow-x-auto">
                                   <code>{detail.payload}</code>
                                 </pre>
                               </div>
@@ -551,9 +551,9 @@ export default function ReportGenerationPage() {
 
                 {/* 板块二：交互式取证记录 */}
                 {chatHistory && chatHistory.length > 0 && (
-                  <div className="mt-8 border-t border-slate-700 pt-6">
+                  <div className="mt-8 border-t border-line pt-6">
                     <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
-                      <MessageSquare className="w-6 h-6 text-cyan-400" />
+                      <MessageSquare className="w-6 h-6 text-accent" />
                       交互式取证记录
                     </h2>
 
@@ -563,15 +563,15 @@ export default function ReportGenerationPage() {
                           key={index}
                           className={`p-4 rounded-lg ${
                             message.role === 'user'
-                              ? 'bg-cyan-500/10 border border-cyan-500/30'
-                              : 'bg-slate-900/50 border border-slate-700'
+                              ? 'bg-accent/10 border border-accent/30'
+                              : 'bg-ink-900/50 border border-line'
                           }`}
                         >
                           <div className="flex items-start gap-3">
                             {message.role === 'user' ? (
-                              <User className="w-5 h-5 text-cyan-400 mt-1 flex-shrink-0" />
+                              <User className="w-5 h-5 text-accent mt-1 flex-shrink-0" />
                             ) : (
-                              <Bot className="w-5 h-5 text-cyan-400 mt-1 flex-shrink-0" />
+                              <Bot className="w-5 h-5 text-accent mt-1 flex-shrink-0" />
                             )}
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-2">
@@ -595,38 +595,38 @@ export default function ReportGenerationPage() {
 
                 {/* 板块三：威胁情报自动化研判 */}
                 {threatIntelReport && threatIntelReport.reportText && (
-                  <div className="mt-8 border-t border-slate-700 pt-6">
+                  <div className="mt-8 border-t border-line pt-6">
                     <h2 className="text-2xl font-bold text-white mb-4 flex items-center gap-2">
-                      <Activity className="w-6 h-6 text-cyan-400" />
+                      <Activity className="w-6 h-6 text-accent" />
                       威胁情报自动化研判
                     </h2>
-                    <div className="bg-slate-900/50 rounded-lg p-4 mb-4 border border-slate-700">
+                    <div className="bg-ink-900/50 rounded-lg p-4 mb-4 border border-line">
                       <div className="grid grid-cols-2 gap-2 text-sm">
                         <div><span className="text-gray-400">IOC:</span> <span className="text-white font-mono">{threatIntelReport.ioc}</span></div>
                         <div><span className="text-gray-400">类型:</span> <span className="text-white">{threatIntelReport.detectedType}</span></div>
-                        <div><span className="text-gray-400">风险评分:</span> <span className="text-cyan-300 font-semibold">{threatIntelReport.score}/100</span></div>
+                        <div><span className="text-gray-400">风险评分:</span> <span className="text-accent-dim font-semibold">{threatIntelReport.score}/100</span></div>
                         <div><span className="text-gray-400">判定:</span> <span className="text-white">{threatIntelReport.verdict}</span></div>
                       </div>
                       {threatIntelReport.enrichment?.summary && (
                         <p className="text-gray-300 mt-3">情报摘要：{threatIntelReport.enrichment.summary}</p>
                       )}
                     </div>
-                    <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700">
-                      <h3 className="text-lg font-semibold text-cyan-400 mb-2">AI 研判报告</h3>
+                    <div className="bg-ink-900/50 rounded-lg p-4 border border-line">
+                      <h3 className="text-lg font-semibold text-accent mb-2">AI 研判报告</h3>
                       <p className="text-gray-300 leading-relaxed whitespace-pre-wrap">{threatIntelReport.reportText}</p>
                     </div>
                   </div>
                 )}
 
                 {/* 报告页脚 */}
-                <div className="mt-12 pt-6 pb-4 border-t border-slate-700 text-center text-sm text-gray-500">
+                <div className="mt-12 pt-6 pb-4 border-t border-line text-center text-sm text-gray-500">
                   <p className="mb-2">本报告由 安网智鉴—Sec-LLM 安全平台自动生成</p>
                   <p>© 2026 安网智鉴—Sec-LLM Platform. All rights reserved.</p>
                 </div>
               </div>
 
               {/* 底部操作栏 */}
-              <div className="fixed bottom-0 left-64 right-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 p-4 flex items-center justify-center gap-4 z-50">
+              <div className="fixed bottom-0 left-64 right-0 bg-ink-900/95 backdrop-blur border-t border-line p-4 flex items-center justify-center gap-4 z-50">
                 <button
                   onClick={handleExportPDF}
                   disabled={isExportingPDF || !hasData}

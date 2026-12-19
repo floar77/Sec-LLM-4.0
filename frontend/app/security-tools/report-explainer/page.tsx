@@ -35,13 +35,13 @@ export default function ReportExplainerPage() {
 
   return (
     <SecurityToolsShell title="扫描报告解析" subtitle="将技术扫描结果转换为可执行的管理层摘要" activeTool="report-explainer">
-      <section className="bg-slate-900/50 border border-white/5 rounded-lg p-6">
+      <section className="bg-ink-900/50 border border-line rounded-lg p-6">
         <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-3">
-          <FileSearch className="w-5 h-5 text-cyan-400" />
+          <FileSearch className="w-5 h-5 text-accent" />
           输入或上传扫描报告
         </h2>
         <div className="flex flex-wrap gap-3 mb-3">
-          <label className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg cursor-pointer inline-flex items-center gap-2">
+          <label className="px-4 py-2 bg-ink-750 hover:bg-slate-600 text-white rounded-lg cursor-pointer inline-flex items-center gap-2">
             <Upload className="w-4 h-4" />
             上传 .txt/.xml
             <input
@@ -64,13 +64,13 @@ export default function ReportExplainerPage() {
           onChange={(e) => setReportInput(e.target.value)}
           placeholder="粘贴 Nmap/Nessus 扫描内容，或先上传文件..."
           rows={12}
-          className="w-full px-4 py-3 bg-slate-800/50 border border-white/5 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+          className="w-full px-4 py-3 bg-ink-800/50 border border-line rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
         {error && <div className="mt-3 text-sm text-red-400">{error}</div>}
       </section>
 
       {result && (
-        <section className="mt-4 bg-slate-900/50 border border-white/5 rounded-lg p-6 text-sm text-gray-200 space-y-3">
+        <section className="mt-4 bg-ink-900/50 border border-line rounded-lg p-6 text-sm text-gray-200 space-y-3">
           <div>
             <h3 className="text-white font-semibold mb-1">执行摘要</h3>
             <p>{result.executive_summary}</p>
@@ -80,7 +80,7 @@ export default function ReportExplainerPage() {
             {result.critical_findings?.length ? (
               <div className="space-y-2">
                 {result.critical_findings.map((item, idx) => (
-                  <div key={`${item.item}-${idx}`} className="bg-slate-800/40 border border-white/5 rounded-lg p-3">
+                  <div key={`${item.item}-${idx}`} className="bg-ink-800/40 border border-line rounded-lg p-3">
                     <div className="font-medium text-white">{item.item}</div>
                     <div className="text-xs text-gray-400 mt-1">风险：{item.risk}</div>
                     <div className="mt-1">影响：{item.impact}</div>

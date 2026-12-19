@@ -478,7 +478,7 @@ export default function ChatPage() {
       {/* 主内容区域 */}
       <div>
         {/* 顶部标题栏 */}
-        <header className="h-16 bg-slate-900/50 backdrop-blur border-b border-white/5 flex items-center justify-between px-6 relative z-50">
+        <header className="h-16 bg-ink-900/50 backdrop-blur border-b border-line flex items-center justify-between px-6 relative z-50">
           <div>
             <h1 className="text-xl font-bold text-white">AI智能回答</h1>
             <p className="text-xs text-gray-400">AI Security Analyst</p>
@@ -501,7 +501,7 @@ export default function ChatPage() {
               <input
                 type="text"
                 placeholder="搜索日志、IP、威胁..."
-                className="pl-10 pr-4 py-2 bg-slate-800/50 border border-white/5 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 w-64"
+                className="pl-10 pr-4 py-2 bg-ink-800/50 border border-line rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/40 w-64"
               />
             </div>
 
@@ -517,10 +517,10 @@ export default function ChatPage() {
               <div className="relative z-[9999]" ref={userMenuRef}>
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="flex items-center gap-2 hover:bg-slate-800/50 rounded-lg p-1.5 transition-colors"
+                  className="flex items-center gap-2 hover:bg-ink-800/50 rounded-lg p-1.5 transition-colors"
                 >
-                  <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center border border-cyan-500/30">
-                    <User className="w-4 h-4 text-cyan-400" />
+                  <div className="w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center border border-accent/30">
+                    <User className="w-4 h-4 text-accent" />
                   </div>
                   <div className="text-right">
                     <p className="text-sm font-medium text-white">
@@ -534,18 +534,18 @@ export default function ChatPage() {
 
                 {/* 用户信息悬浮卡片 */}
                 {showUserMenu && (
-                  <div className="fixed top-16 right-6 w-72 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl z-[9999] overflow-hidden">
+                  <div className="fixed top-16 right-6 w-72 bg-ink-900 border border-line rounded-lg shadow-2xl z-[9999] overflow-hidden">
                     {/* 头部背景 */}
-                    <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 p-4 border-b border-slate-700">
+                    <div className="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 p-4 border-b border-line">
                       <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-full bg-cyan-500/30 flex items-center justify-center border-2 border-cyan-500/50">
-                          <User className="w-6 h-6 text-cyan-400" />
+                        <div className="w-12 h-12 rounded-full bg-cyan-500/30 flex items-center justify-center border-2 border-accent/70/50">
+                          <User className="w-6 h-6 text-accent" />
                         </div>
                         <div>
                           <p className="text-lg font-semibold text-white">
                             {userInfo?.full_name || userInfo?.username || '用户'}
                           </p>
-                          <p className="text-sm text-cyan-400">@{userInfo?.username || 'user'}</p>
+                          <p className="text-sm text-accent">@{userInfo?.username || 'user'}</p>
                         </div>
                       </div>
                     </div>
@@ -553,8 +553,8 @@ export default function ChatPage() {
                     {/* 用户详情 */}
                     <div className="p-4 space-y-3">
                       <div className="flex items-center gap-3 text-sm">
-                        <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
-                          <Shield className="w-4 h-4 text-cyan-400" />
+                        <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
+                          <Shield className="w-4 h-4 text-accent" />
                         </div>
                         <div>
                           <p className="text-gray-400 text-xs">角色</p>
@@ -566,8 +566,8 @@ export default function ChatPage() {
 
                       {userInfo?.email && (
                         <div className="flex items-center gap-3 text-sm">
-                          <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
-                            <svg className="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
+                            <svg className="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                             </svg>
                           </div>
@@ -579,7 +579,7 @@ export default function ChatPage() {
                       )}
 
                       <div className="flex items-center gap-3 text-sm">
-                        <div className="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-lg bg-ink-800 flex items-center justify-center">
                           <svg className="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                           </svg>
@@ -592,7 +592,7 @@ export default function ChatPage() {
                     </div>
 
                     {/* 操作按钮 */}
-                    <div className="border-t border-slate-700 p-2">
+                    <div className="border-t border-line p-2">
                       <button
                         onClick={handleLogout}
                         className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
@@ -611,7 +611,7 @@ export default function ChatPage() {
         <div className="flex-1 flex overflow-hidden">
           {/* 对话历史侧边栏 */}
           <aside
-            className={`bg-slate-900/60 border-r border-white/5 overflow-y-auto transition-all duration-200 ${
+            className={`bg-ink-900/60 border-r border-line overflow-y-auto transition-all duration-200 ${
               isHistoryCollapsed ? 'w-14 p-2' : 'w-72 p-4'
             }`}
           >
@@ -621,7 +621,7 @@ export default function ChatPage() {
               )}
               <button
                 onClick={() => setIsHistoryCollapsed((prev) => !prev)}
-                className="text-xs text-cyan-400 hover:text-cyan-300 transition-colors"
+                className="text-xs text-accent hover:text-accent-dim transition-colors"
               >
                 {isHistoryCollapsed ? '展开' : '收起'}
               </button>
@@ -632,7 +632,7 @@ export default function ChatPage() {
                 <div className="flex items-center justify-between mb-3">
                   <button
                     onClick={handleNewChat}
-                    className="text-xs text-cyan-400 hover:text-cyan-300 transition-colors"
+                    className="text-xs text-accent hover:text-accent-dim transition-colors"
                   >
                     新对话
                   </button>
@@ -655,8 +655,8 @@ export default function ChatPage() {
                         key={history.id}
                         className={`group flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition-all ${
                           selectedHistoryId === history.id
-                            ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-300'
-                            : 'border-white/5 bg-slate-800/40 text-gray-300 hover:border-cyan-500/30 hover:text-white'
+                            ? 'border-accent/70/50 bg-accent/10 text-accent-dim'
+                            : 'border-line bg-ink-800/40 text-gray-300 hover:border-accent/30 hover:text-white'
                         }`}
                       >
                         {editingHistoryId === history.id ? (
@@ -674,11 +674,11 @@ export default function ChatPage() {
                                   cancelRenameHistory();
                                 }
                               }}
-                              className="flex-1 bg-slate-900/60 border border-cyan-500/40 rounded px-2 py-1 text-xs text-white focus:outline-none"
+                              className="flex-1 bg-ink-900/60 border border-accent/40 rounded px-2 py-1 text-xs text-white focus:outline-none"
                             />
                             <button
                               onClick={() => submitRenameHistory(history)}
-                              className="text-xs text-cyan-400 hover:text-cyan-300"
+                              className="text-xs text-accent hover:text-accent-dim"
                             >
                               保存
                             </button>
@@ -703,7 +703,7 @@ export default function ChatPage() {
                                 <>
                                   <button
                                     onClick={() => startRenameHistory(history)}
-                                    className="text-xs text-cyan-400 hover:text-cyan-300"
+                                    className="text-xs text-accent hover:text-accent-dim"
                                   >
                                     重命名
                                   </button>
@@ -735,7 +735,7 @@ export default function ChatPage() {
               <div className="max-w-4xl mx-auto space-y-6">
                 {messages.length === 0 && (
                   <div className="text-center py-12">
-                    <Bot className="w-16 h-16 text-cyan-400 mx-auto mb-4 opacity-50" />
+                    <Bot className="w-16 h-16 text-accent mx-auto mb-4 opacity-50" />
                     <p className="text-gray-400 text-lg">开始与 AI 安全分析师对话</p>
                     <p className="text-gray-500 text-sm mt-2">询问安全相关问题，获取专业的攻防建议</p>
                   </div>
@@ -749,8 +749,8 @@ export default function ChatPage() {
                     }`}
                   >
                     {message.role === 'ai' && (
-                      <div className="w-10 h-10 rounded-full bg-slate-800/50 border border-white/5 flex items-center justify-center flex-shrink-0">
-                        <Bot className="w-5 h-5 text-cyan-400" />
+                      <div className="w-10 h-10 rounded-full bg-ink-800/50 border border-line flex items-center justify-center flex-shrink-0">
+                        <Bot className="w-5 h-5 text-accent" />
                       </div>
                     )}
 
@@ -758,7 +758,7 @@ export default function ChatPage() {
                       className={`max-w-[80%] rounded-lg p-4 ${
                         message.role === 'user'
                           ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white'
-                          : 'bg-slate-900/50 backdrop-blur border border-white/5 text-gray-100'
+                          : 'bg-ink-900/50 backdrop-blur border border-line text-gray-100'
                       }`}
                     >
                       <div className="whitespace-pre-wrap break-words">
@@ -770,8 +770,8 @@ export default function ChatPage() {
                     </div>
 
                     {message.role === 'user' && (
-                      <div className="w-10 h-10 rounded-full bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
-                        <User className="w-5 h-5 text-cyan-400" />
+                      <div className="w-10 h-10 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center flex-shrink-0">
+                        <User className="w-5 h-5 text-accent" />
                       </div>
                     )}
                   </div>
@@ -782,7 +782,7 @@ export default function ChatPage() {
             </div>
 
             {/* 输入区域 - 固定在底部 */}
-            <div className="border-t border-white/5 bg-slate-900/50 backdrop-blur p-4">
+            <div className="border-t border-line bg-ink-900/50 backdrop-blur p-4">
               <div className="max-w-4xl mx-auto">
                 {/* 上传状态提示 */}
                 {uploadStatus && (
@@ -809,7 +809,7 @@ export default function ChatPage() {
                   <button
                     onClick={triggerFileInput}
                     disabled={isUploading || isLoading}
-                    className="px-4 py-3 bg-slate-800/50 border border-white/5 rounded-lg text-gray-400 hover:text-cyan-400 hover:border-cyan-500/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                    className="px-4 py-3 bg-ink-800/50 border border-line rounded-lg text-gray-400 hover:text-accent hover:border-accent/30 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
                     title="上传文件 (PDF/TXT)"
                   >
                     {isUploading ? (
@@ -825,7 +825,7 @@ export default function ChatPage() {
                   }
                   setShowKnowledgeFiles((prev) => !prev);
                 }}
-                className="px-4 py-3 bg-slate-800/50 border border-white/5 rounded-lg text-gray-400 hover:text-cyan-400 hover:border-cyan-500/30 transition-all duration-200 flex items-center justify-center"
+                className="px-4 py-3 bg-ink-800/50 border border-line rounded-lg text-gray-400 hover:text-accent hover:border-accent/30 transition-all duration-200 flex items-center justify-center"
                 title="查看知识库文件"
               >
                 知识库
@@ -835,10 +835,10 @@ export default function ChatPage() {
                 disabled={currentProvider === 'cloud'}
                 className={`px-4 py-3 border rounded-lg transition-all duration-200 flex items-center justify-center text-sm ${
                   currentProvider === 'cloud'
-                    ? 'bg-slate-800/30 border-white/5 text-gray-600 cursor-not-allowed'
+                    ? 'bg-ink-800/30 border-line text-gray-600 cursor-not-allowed'
                     : ragOnlyMode
-                    ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
-                    : 'bg-slate-800/50 border-white/5 text-gray-400 hover:text-cyan-400 hover:border-cyan-500/30'
+                    ? 'bg-accent/10 border-accent/70/50 text-accent-dim'
+                    : 'bg-ink-800/50 border-line text-gray-400 hover:text-accent hover:border-accent/30'
                 }`}
                 title={
                   currentProvider === 'cloud'
@@ -857,7 +857,7 @@ export default function ChatPage() {
                       onKeyPress={handleKeyPress}
                       placeholder="输入您的问题... (按 Enter 发送，Shift+Enter 换行)"
                       rows={1}
-                      className="w-full px-4 py-3 bg-slate-800/50 border border-white/5 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 resize-none font-mono text-sm"
+                      className="w-full px-4 py-3 bg-ink-800/50 border border-line rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/40 resize-none font-mono text-sm"
                       style={{
                         minHeight: '48px',
                         maxHeight: '200px',
@@ -883,12 +883,12 @@ export default function ChatPage() {
               </div>
             </div>
             {showKnowledgeFiles && (
-              <div className="mt-4 bg-slate-900/60 border border-white/5 rounded-lg p-4 text-sm text-gray-300">
+              <div className="mt-4 bg-ink-900/60 border border-line rounded-lg p-4 text-sm text-gray-300">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-sm font-semibold text-white">已上传知识库文件</span>
                   <button
                     onClick={loadKnowledgeFiles}
-                    className="text-xs text-cyan-400 hover:text-cyan-300"
+                    className="text-xs text-accent hover:text-accent-dim"
                   >
                     刷新
                   </button>
@@ -899,7 +899,7 @@ export default function ChatPage() {
                     {knowledgeFiles.map((file) => (
                       <div
                         key={file.id}
-                        className="bg-slate-900/70 border border-slate-700 rounded-lg p-3 shadow-sm hover:border-cyan-500/40 transition-colors"
+                        className="bg-ink-900/70 border border-line rounded-lg p-3 shadow-sm hover:border-accent/40 transition-colors"
                       >
                         <div className="flex items-center justify-between gap-3">
                           <span className="text-sm text-white truncate">{file.filename}</span>

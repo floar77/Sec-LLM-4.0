@@ -47,16 +47,16 @@ export default function RuleGeneratorPage() {
 
   return (
     <SecurityToolsShell title="蓝队防御规则生成器" subtitle="自然语言一键生成检测/拦截规则" activeTool="rule-generator">
-      <section className="bg-slate-900/50 border border-white/5 rounded-lg p-6">
+      <section className="bg-ink-900/50 border border-line rounded-lg p-6">
         <h2 className="text-lg font-semibold text-white flex items-center gap-2 mb-3">
-          <ClipboardList className="w-5 h-5 text-cyan-400" />
+          <ClipboardList className="w-5 h-5 text-accent" />
           生成规则
         </h2>
         <div className="flex gap-3 mb-3">
           <select
             value={ruleType}
             onChange={(e) => setRuleType(e.target.value)}
-            className="px-3 py-2 bg-slate-800/50 border border-white/5 rounded-lg text-white"
+            className="px-3 py-2 bg-ink-800/50 border border-line rounded-lg text-white"
           >
             <option value="yara">YARA</option>
             <option value="snort">Snort</option>
@@ -72,7 +72,7 @@ export default function RuleGeneratorPage() {
           <button
             onClick={() => navigator.clipboard.writeText(ruleOutput || '')}
             disabled={!ruleOutput}
-            className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 bg-ink-750 hover:bg-slate-600 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
             <Copy className="w-4 h-4" />
             复制
@@ -83,10 +83,10 @@ export default function RuleGeneratorPage() {
           onChange={(e) => setRuleInput(e.target.value)}
           placeholder="例如：帮我写一个 YARA 规则，拦截包含 'mimikatz' 且文件小于 5MB 的 PE 文件"
           rows={5}
-          className="w-full px-4 py-3 mb-3 bg-slate-800/50 border border-white/5 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50"
+          className="w-full px-4 py-3 mb-3 bg-ink-800/50 border border-line rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-accent/40"
         />
         {ruleError && <div className="text-sm text-red-400 mb-2">{ruleError}</div>}
-        <pre className="w-full min-h-[260px] whitespace-pre-wrap break-words px-4 py-3 bg-slate-950 border border-white/5 rounded-lg text-gray-200 text-sm">
+        <pre className="w-full min-h-[260px] whitespace-pre-wrap break-words px-4 py-3 bg-ink-950 border border-line rounded-lg text-gray-200 text-sm">
           {ruleOutput || '规则生成结果将显示在这里...'}
         </pre>
       </section>
